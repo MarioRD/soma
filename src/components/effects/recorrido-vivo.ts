@@ -177,7 +177,8 @@ function paginas(raiz: HTMLElement, tramos: HTMLElement[]) {
     if (!tHecho && Math.abs(dy) > 40) {
       tHecho = true
       const destino = decidir(Math.sign(dy))
-      if (destino === 'salir') ir(dy > 0 ? inicio(n - 1) + innerHeight * 0.8 : inicio(0) - innerHeight * 0.8, null)
+      // al salir por abajo la vista final sigue activa: sus etiquetas se van con la página
+      if (destino === 'salir') ir(dy > 0 ? inicio(n - 1) + innerHeight * 0.8 : inicio(0) - innerHeight * 0.8, dy > 0 ? n - 1 : null)
       else if (destino !== null) irEscena(destino)
     }
   }
@@ -204,7 +205,7 @@ function paginas(raiz: HTMLElement, tramos: HTMLElement[]) {
     if (p > 0.02 && p < n - 1 - 0.02 && !alineado(p)) {
       // quedó a media escena (inercia, barra de scroll, foco con Tab…): se acomoda en una
       irEscena(dir > 0 ? Math.ceil(p) : dir < 0 ? Math.floor(p) : Math.round(p))
-    } else activar(alineado(p) ? Math.round(p) : null)
+    } else activar(alineado(p) ? Math.round(p) : p > n - 1 ? n - 1 : null)
   }
 
   let rs = 0

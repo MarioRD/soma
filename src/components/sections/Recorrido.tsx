@@ -429,12 +429,13 @@ export function Recorrido() {
 
   return (
     <div ref={ref} className="recorrido relative">
-      {/* la cinta: fija en pantalla mientras dura el recorrido, delante de los fondos y detrás del contenido */}
-      <div aria-hidden="true" className="pointer-events-none sticky top-0 z-10 -mb-[100dvh] h-dvh">
+      {/* la cinta: fija en pantalla mientras dura el recorrido, delante de los fondos y detrás del contenido.
+          Ocupa su pantalla en el flujo (la primera escena sube encima con -mt) para despegarse al terminar. */}
+      <div aria-hidden="true" className="pointer-events-none sticky top-0 z-10 h-dvh">
         <canvas data-cinta className="size-full" />
       </div>
 
-      <Tramo id="infantil" className="tramo-infantil">
+      <Tramo id="infantil" className="tramo-infantil -mt-[100dvh]">
         {JUGUETES.map((j, i) => (
           <Juguete key={i} {...j} />
         ))}
