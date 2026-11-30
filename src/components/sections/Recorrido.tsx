@@ -1,6 +1,8 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
-import arbol from '@/assets/brand/web/atardecer-arbol.svg'
-import palmeras from '@/assets/brand/web/atardecer-palmeras.svg'
+import cieloAtardecer from '@/assets/brand/web/atardecer-cielo.svg'
+import palmasDer from '@/assets/brand/web/atardecer-der.svg'
+import palmasIzq from '@/assets/brand/web/atardecer-izq.svg'
+import marAtardecer from '@/assets/brand/web/atardecer-mar.svg'
 import mascota from '@/assets/brand/web/mascota.webp'
 import nube from '@/assets/brand/web/nube.webp'
 import { Stars } from '@/components/effects/Stars'
@@ -186,7 +188,7 @@ const AVES = [
 
 function Aves() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 110 40" className="aves pointer-events-none absolute top-[17%] left-0 w-[min(15rem,42vw)] text-night-900/85">
+    <svg aria-hidden="true" viewBox="0 0 110 40" className="aves pointer-events-none absolute top-[17%] left-0 w-[min(15rem,42vw)] text-sunset-950/90">
       {AVES.map((a, i) => (
         <g key={i} transform={`translate(${a.x} ${a.y}) scale(${a.s})`} fill="currentColor">
           <g className="ala" style={{ '--d': a.d } as CSSProperties}>
@@ -203,90 +205,35 @@ function Aves() {
 // Ojo: el color debe usarse también en CSS o en una clase; Tailwind solo emite las variables que encuentra
 const stop = (offset: string, color: string, opacity = 1) => <stop offset={offset} style={{ stopColor: `var(--color-${color})`, stopOpacity: opacity }} />
 
-// Mismo lienzo para el cielo (detrás de la cinta) y el mar (delante): el horizonte coincide en cualquier pantalla
-const LIENZO = { viewBox: '0 0 1600 900', preserveAspectRatio: 'xMidYMax slice' } as const
-const HORIZONTE = 620
-const SOL = { x: 1000, r: 122 }
+// Atardecer trazado en SVG (lo genera scripts/atardecer.py): el cielo con sol, nubes y montes va detrás de la
+// cinta; el mar, las rocas y las palmeras, delante. Cielo y mar comparten encuadre (1600×900, abajo y al centro):
+// el horizonte coincide en cualquier pantalla.
+const ATARDECER = { width: 1600, height: 900, alt: '', loading: 'lazy', decoding: 'async', 'aria-hidden': true } as const
 
-// Nube plana de ilustración: base recta y tres lomos
-const NUBE = 'M0 0H200A24 24 0 0 0 168-20 40 40 0 0 0 96-34 30 30 0 0 0 42-16 20 20 0 0 0 0 0Z'
-const NUBES = [
-  { x: 120, y: 360, s: 0.9 },
-  { x: 1180, y: 190, s: 0.85 },
-  { x: 1420, y: 330, s: 0.6 },
-  { x: 250, y: 600, s: 0.7 },
-  { x: 1300, y: 592, s: 0.65 },
-]
-
-/** Cielo del atardecer: de malva a amarillo, el sol a medio ocultar con su halo y nubes planas. */
 function Cielo() {
-  return (
-    <svg aria-hidden="true" {...LIENZO} className="absolute inset-0 size-full">
-      <defs>
-        <linearGradient id="at-cielo" x1="0" y1="0" x2="0" y2={HORIZONTE} gradientUnits="userSpaceOnUse">
-          {stop('0', 'sunset-700')}
-          {stop('.3', 'sunset-600')}
-          {stop('.55', 'sunset-500')}
-          {stop('.72', 'sunset-400')}
-          {stop('.85', 'sunset-300')}
-          {stop('.94', 'sunset-200')}
-          {stop('1', 'sunset-100')}
-        </linearGradient>
-        <radialGradient id="at-halo" cx={SOL.x} cy={HORIZONTE} r="560" gradientUnits="userSpaceOnUse">
-          {stop('0', 'sunset-50', 0.9)}
-          {stop('.22', 'sunset-100', 0.5)}
-          {stop('.55', 'sunset-300', 0.14)}
-          {stop('1', 'sunset-300', 0)}
-        </radialGradient>
-      </defs>
-      <rect width="1600" height="900" fill="url(#at-cielo)" />
-      <circle cx={SOL.x} cy={HORIZONTE} r="560" fill="url(#at-halo)" />
-      <circle cx={SOL.x} cy={HORIZONTE} r={SOL.r * 1.5} className="fill-sunset-50" opacity=".18" />
-      <circle cx={SOL.x} cy={HORIZONTE} r={SOL.r * 1.22} className="fill-sunset-50" opacity=".28" />
-      <circle cx={SOL.x} cy={HORIZONTE} r={SOL.r} className="fill-sunset-50" />
-      <g className="fill-sunset-50" opacity=".3">
-        {NUBES.map((n, i) => (
-          <path key={i} d={NUBE} transform={`translate(${n.x} ${n.y}) scale(${n.s})`} />
-        ))}
-      </g>
-    </svg>
-  )
+  return <img src={cieloAtardecer} {...ATARDECER} className="absolute inset-0 size-full object-cover object-bottom" />
 }
 
-/** Reflejos del sol en el agua: rayas más largas y claras bajo el sol y cerca del horizonte (fijas: mismo HTML en servidor y cliente). */
-const REFLEJOS = (() => {
-  let semilla = 11
-  const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647
-  const r: { x: number; y: number; w: number; h: number; o: number; c: string }[] = []
-  for (let k = 0; k < 20; k++) {
-    const y = HORIZONTE + 7 + k * (k + 6) * 0.55
-    const h = 2 + k * 0.22
-    const abre = 70 + k * 16 // la columna del reflejo se abre hacia abajo
-    for (let j = 0; j < 2; j++) {
-      const w = (SOL.r * 2 * (0.3 + azar() * 0.7) * (24 - k)) / 24
-      r.push({ x: SOL.x - w / 2 + (azar() - 0.5) * abre, y, w, h, o: 0.85 - k * 0.03, c: k < 7 ? 'fill-sunset-100' : 'fill-sunset-300' })
-    }
-    r.push({ x: azar() * 1600, y: y + 3, w: 30 + azar() * 90, h: h * 0.8, o: 0.2, c: 'fill-sunset-400' })
-  }
-  return r.map((e) => ({ ...e, x: Math.round(e.x), y: Math.round(e.y * 10) / 10, w: Math.round(e.w), h: Math.round(e.h * 10) / 10 }))
-})()
-
-/** El mar, delante de la cinta (la cinta se hunde en el horizonte), en el azul noche del sitio. */
-function Mar() {
+/** Delante de la cinta: el mar con el reflejo del sol, las rocas y las palmeras que enmarcan la escena. */
+function Costa() {
   return (
-    <svg aria-hidden="true" {...LIENZO} className="pointer-events-none absolute inset-0 size-full">
-      <defs>
-        <linearGradient id="at-mar" x1="0" y1={HORIZONTE} x2="0" y2="900" gradientUnits="userSpaceOnUse">
-          {stop('0', 'night-700')}
-          {stop('1', 'night-800')}
-        </linearGradient>
-      </defs>
-      <rect y={HORIZONTE} width="1600" height={900 - HORIZONTE} fill="url(#at-mar)" />
-      <rect x={SOL.x - 210} y={HORIZONTE} width="420" height="3" rx="1.5" className="fill-sunset-50" opacity=".9" />
-      {REFLEJOS.map((e, i) => (
-        <rect key={i} x={e.x} y={e.y} width={e.w} height={e.h} rx={e.h / 2} className={e.c} opacity={e.o} />
-      ))}
-    </svg>
+    <>
+      <img src={marAtardecer} {...ATARDECER} className="pointer-events-none absolute inset-0 size-full object-cover object-bottom" />
+      <img
+        src={palmasIzq}
+        {...ATARDECER}
+        width={620}
+        height={1300}
+        className="pointer-events-none absolute bottom-0 left-0 h-[78%] w-auto max-w-none -translate-x-[34%] landscape:h-[130%] landscape:translate-x-0"
+      />
+      <img
+        src={palmasDer}
+        {...ATARDECER}
+        width={620}
+        height={1300}
+        className="pointer-events-none absolute right-0 bottom-0 h-[84%] w-auto max-w-none translate-x-[40%] landscape:h-[130%] landscape:translate-x-0"
+      />
+    </>
   )
 }
 
@@ -306,17 +253,17 @@ const LEMNISCATA = (() => {
 
 function InfinitoEstatico() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 400 200" className="infinito-estatico absolute top-[38%] left-1/2 w-[min(40rem,80vw)] -translate-1/2">
+    <svg aria-hidden="true" viewBox="0 0 400 200" className="infinito-estatico absolute top-[31%] left-1/2 w-[min(30rem,60vw)] -translate-1/2">
       <defs>
         <linearGradient id="inf-nacar" x1="0" y1="0" x2="1" y2="0">
           {stop('0', 'moon-300')}
           {stop('.35', 'glacier-500')}
-          {stop('.65', 'aurora-300')}
-          {stop('1', 'moon-100')}
+          {stop('.65', 'aurora-500')}
+          {stop('1', 'moon-500')}
         </linearGradient>
       </defs>
       <path d={LEMNISCATA} fill="none" stroke="url(#inf-nacar)" strokeWidth="22" strokeLinejoin="round" />
-      <path d={LEMNISCATA} fill="none" className="stroke-starlight" strokeOpacity=".35" strokeWidth="2" transform="translate(0 -8)" />
+      <path d={LEMNISCATA} fill="none" className="stroke-candle-200" strokeOpacity=".4" strokeWidth="2" transform="translate(0 -8)" />
     </svg>
   )
 }
@@ -454,28 +401,7 @@ export function Recorrido() {
           fondo={<Cielo />}
           frente={
             <>
-              {/* delante de la cinta: el mar, las palmeras y el árbol de la marca en su loma */}
-              <Mar />
-              <img
-                src={palmeras}
-                alt=""
-                width={640}
-                height={1000}
-                loading="lazy"
-                decoding="async"
-                aria-hidden="true"
-                className="absolute bottom-0 left-0 h-[58%] w-auto max-w-none -translate-x-[18%] landscape:h-full landscape:translate-x-0"
-              />
-              <img
-                src={arbol}
-                alt=""
-                width={581}
-                height={1000}
-                loading="lazy"
-                decoding="async"
-                aria-hidden="true"
-                className="absolute right-0 bottom-0 h-[62%] w-auto max-w-none translate-x-[34%] landscape:h-full landscape:translate-x-0"
-              />
+              <Costa />
               <Aves />
             </>
           }
@@ -493,9 +419,9 @@ export function Recorrido() {
           }
         >
           {/* la revelación: el ∞ completo arriba y, debajo, la terapia en línea (sin tarjeta encima del símbolo) */}
-          <div data-tarjeta className="absolute inset-x-0 bottom-[max(2.5rem,7svh)] z-20 mx-auto grid max-w-[38rem] justify-items-center px-6 text-center">
-            <h3 className="text-[clamp(1.7rem,3vw,2.4rem)] leading-tight font-normal text-starlight">{final.titulo}</h3>
-            <p className="mt-4 text-[1.02rem] leading-relaxed text-moon-100">{final.lead}</p>
+          <div data-tarjeta className="texto-final absolute inset-x-0 bottom-[max(2.5rem,8svh)] z-20 mx-auto grid max-w-[40rem] justify-items-center px-6 text-center">
+            <h3 className="text-[clamp(1.8rem,3.2vw,2.6rem)] leading-tight font-normal text-balance text-starlight">{final.titulo}</h3>
+            <p className="mt-4 max-w-[34rem] text-[clamp(1.02rem,1.3vw,1.12rem)] leading-relaxed text-pretty text-starlight/90">{final.lead}</p>
             <a
               href={to(`/${final.slug}/`)}
               className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold text-candle-200 underline decoration-1 underline-offset-4 hover:text-starlight"

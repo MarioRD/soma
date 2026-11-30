@@ -1,8 +1,8 @@
 /**
  * Parte viva del recorrido del infinito (se carga aparte, solo cerca de la pantalla y sin reduced-motion):
- * - Escenario fijo de una pantalla: el scroll (100dvh por escena) mueve la cámara en una sola toma
- *   continua, suavizada; los fondos se funden de una escena a otra y cada tarjeta entra con un fundido.
- *   Al dejar de hacer scroll, la cámara se asienta en la parada más cercana. Puntos para saltar a cada una.
+ * - Escenario fijo de una pantalla con paso por gestos: cada gesto (rueda, dedo o teclado) lleva la cámara
+ *   a la parada siguiente en un vuelo continuo; los fondos se funden de una escena a otra y cada tarjeta
+ *   entra con un fundido. En los extremos, el scroll sale normal. Puntos para saltar a cada parada.
  * - Cinta ∞ en WebGL (sin librerías), fija en el espacio: la cámara vuela junto a ella como un dron, de
  *   cerca, y en la última parada se aleja para mostrarla completa, de frente.
  * - Juguetes 3D de goma (infantil), fuegos artificiales (adolescentes), nubes que se apartan (pareja).
@@ -79,12 +79,14 @@ const paso = (x: number) => {
 
 /* ═════════════════════════ Escenario: scroll → cámara, fundidos, tarjetas y puntos ═════════════════════════ */
 
-/** Suavizado de la cámara (s): con el scroll quieto, recorre ~63 % de lo que le falta en este tiempo. */
-const SUAVIZADO = 0.32
-/** Sin scroll durante este tiempo (ms), la cámara se asienta en una parada. */
+/** Duración (s) del vuelo de una parada a la siguiente con un gesto. */
+const DURACION = 1.25
+/** Suavizado de la cámara (s): recorre ~63 % de lo que le falta en este tiempo. */
+const SUAVIZADO = 0.2
+/** Tras un gesto, la inercia de la rueda o el trackpad se ignora hasta una pausa de este tamaño (ms). */
+const PAUSA_MS = 180
+/** Con la barra de scroll: sin moverla durante este tiempo (ms), la cámara se asienta en una parada. */
 const ASENTAR_MS = 170
-/** Si se avanzó más que esto (fracción de escena) al soltar, se sigue hasta la parada siguiente. */
-const UMBRAL = 0.03
 
 type Escenario = {
   /** Progreso suavizado: 0 = primera parada … n-1 = la vista completa. */
@@ -183,28 +185,55 @@ function escenario(raiz: HTMLElement): Escenario {
     }
   }
 
-  /* ── ir a una parada (puntos, foco, asentarse) ── */
-  let asentando = false
+  /* ── ir a una parada (gestos, puntos, foco, asentarse) ── */
+  const tactil = matchMedia('(pointer: coarse)').matches
+  const html = document.documentElement
+  let animando = false
+  let esperarPausa = false
+  let turno = 0
   let tFin = 0
   const irA = (k: number) => {
     const destino = inicio() + limitar(k, 0, n - 1) * alto()
     const dist = Math.abs(destino - scrollY) / alto()
     if (dist < 0.002) return
-    const dur = limitar(0.55 + dist * 0.45, 0.6, 2.2)
-    asentando = true
+    const dur = limitar(DURACION + (dist - 1) * 0.3, 0.7, 2.2)
+    const yo = ++turno
+    animando = true
+    esperarPausa = true
+    if (tactil) html.style.overflow = 'hidden' // corta la inercia del dedo
     const fin = () => {
-      asentando = false
+      if (yo !== turno) return
+      turno++
+      animando = false
       ultimo = performance.now()
+      if (tactil) html.style.overflow = ''
     }
     const lenis = getLenis()
-    if (lenis) lenis.scrollTo(destino, { duration: dur, easing: suave, onComplete: fin })
+    if (lenis) lenis.scrollTo(destino, { duration: dur, easing: suave, lock: true, force: true, onComplete: fin })
     else animarScroll(destino, dur * 1000, fin)
     clearTimeout(tFin)
     tFin = window.setTimeout(fin, dur * 1000 + 400)
   }
 
+  /** Cerca de una parada (dentro del escenario). */
+  const alineada = (r: number) => r > -0.01 && r < n - 1 + 0.01 && Math.abs(r - Math.round(r)) < 0.01
+  /** Destino de un gesto en dirección d (1 = bajar): parada, 'salir' (en los extremos) o null (scroll normal). */
+  const decidir = (d: number): number | 'salir' | null => {
+    const r = crudo()
+    if (r < -0.6 || r > n - 1 + 0.6) return null
+    if (alineada(r)) {
+      const k = Math.round(r)
+      if ((d > 0 && k === n - 1) || (d < 0 && k === 0)) return 'salir'
+      return k + d
+    }
+    if (r < 0) return d > 0 ? 0 : null
+    if (r > n - 1) return d < 0 ? n - 1 : null
+    return d > 0 ? Math.ceil(r) : Math.floor(r)
+  }
+
   // cuándo se movió el scroll por última vez y hacia dónde (la rueda avisa antes de que Lenis mueva nada)
   let ultimo = performance.now()
+  let ultimaRueda = 0
   let dir = 0
   let yAntes = scrollY
   let tocando = false
@@ -212,17 +241,88 @@ function escenario(raiz: HTMLElement): Escenario {
     if (d) dir = Math.sign(d)
     ultimo = performance.now()
   }
-  const onWheel = (e: WheelEvent) => movio(e.deltaY)
-  const onKey = (e: KeyboardEvent) => {
-    if (/^(ArrowDown|PageDown|End)$/.test(e.key) || (e.key === ' ' && !e.shiftKey)) movio(1)
-    else if (/^(ArrowUp|PageUp|Home)$/.test(e.key) || (e.key === ' ' && e.shiftKey)) movio(-1)
+
+  // rueda o trackpad: un gesto = una parada; su inercia se ignora hasta que haya una pausa
+  const onWheel = (e: WheelEvent) => {
+    if (e.ctrlKey) return // zoom
+    const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY
+    const ahora = performance.now()
+    const pausa = ahora - ultimaRueda
+    ultimaRueda = ahora
+    if (dy) movio(dy)
+    const r = crudo()
+    if (!animando && (r < -0.6 || r > n - 1 + 0.6)) return
+    const frenar = () => {
+      if (e.cancelable) e.preventDefault()
+      e.stopPropagation() // Lenis no lo recibe
+    }
+    if (animando || arrastrando) return frenar()
+    if (Math.abs(dy) < 2) return r >= -0.01 && r <= n - 1 + 0.01 ? frenar() : undefined
+    if (esperarPausa) {
+      if (pausa < PAUSA_MS) return frenar()
+      esperarPausa = false
+    }
+    const destino = decidir(Math.sign(dy))
+    if (destino === null || destino === 'salir') return // sale con el scroll suave normal
+    frenar()
+    irA(destino)
   }
-  const onTouchStart = () => {
+
+  const onKey = (e: KeyboardEvent) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return
+    const el = e.target as HTMLElement | null
+    if (el?.closest?.('input, textarea, select, [contenteditable]')) return
+    if (e.key === ' ' && el?.closest?.('button')) return // el espacio activa el botón
+    const abajo = /^(ArrowDown|PageDown)$/.test(e.key) || (e.key === ' ' && !e.shiftKey)
+    const arriba = /^(ArrowUp|PageUp)$/.test(e.key) || (e.key === ' ' && e.shiftKey)
+    if (!abajo && !arriba) {
+      if (e.key === 'End' || e.key === 'Home') movio(e.key === 'End' ? 1 : -1)
+      return
+    }
+    movio(abajo ? 1 : -1)
+    if (animando && crudo() > -0.6 && crudo() < n - 1 + 0.6) return e.preventDefault()
+    const destino = decidir(abajo ? 1 : -1)
+    if (destino === null || destino === 'salir') return
+    e.preventDefault()
+    irA(destino)
+  }
+
+  // dedo: al pasar 40 px en una dirección cambia de parada; en los extremos, el scroll nativo sale
+  let t0 = 0
+  let tDecidido = false
+  let tCaptura = false
+  let tHecho = false
+  const onTouchStart = (e: TouchEvent) => {
     tocando = true
+    t0 = e.touches[0]?.clientY ?? 0
+    tDecidido = tCaptura = tHecho = false
+  }
+  const onTouchMove = (e: TouchEvent) => {
+    if (arrastrando || animando) {
+      if (e.cancelable && (arrastrando || tCaptura || crudo() > -0.6)) e.preventDefault()
+      return
+    }
+    const dy = t0 - (e.touches[0]?.clientY ?? t0)
+    if (!tDecidido) {
+      if (dy === 0) return
+      tDecidido = true
+      const d = decidir(Math.sign(dy))
+      tCaptura = d !== null && d !== 'salir'
+    }
+    if (!tCaptura) return
+    if (e.cancelable) e.preventDefault()
+    if (!tHecho && Math.abs(dy) > 40) {
+      tHecho = true
+      const destino = decidir(Math.sign(dy))
+      if (typeof destino === 'number') irA(destino)
+    }
   }
   const onTouchEnd = () => {
     tocando = false
     ultimo = performance.now()
+  }
+  const onResize = () => {
+    dir = 0 // al cambiar el alto, se acomoda en la parada más cercana
   }
   const onClick = (e: MouseEvent) => {
     const p = (e.target as Element).closest<HTMLElement>('[data-punto]')
@@ -237,8 +337,9 @@ function escenario(raiz: HTMLElement): Escenario {
   }
 
   /**
-   * Al soltar el scroll a media escena, la cámara sigue hasta la parada hacia la que iba. Al llegar (o al
-   * volver desde abajo) cerca del escenario, entra a la primera (o a la última) parada; saliendo, nada.
+   * Si el scroll queda a media escena (barra de scroll, inercia del dedo que entra al escenario, cambio de
+   * tamaño…), la cámara sigue hasta la parada hacia la que iba. Al llegar (o al volver desde abajo) cerca del
+   * escenario, entra a la primera (o a la última) parada; saliendo, nada.
    */
   const asentar = () => {
     const y = scrollY
@@ -246,8 +347,11 @@ function escenario(raiz: HTMLElement): Escenario {
       movio(y - yAntes)
       yAntes = y
     }
-    if (asentando || tocando || arrastrando || performance.now() - ultimo < ASENTAR_MS) return
+    if (animando || tocando || arrastrando) return
     const r = crudo()
+    if (r < -0.6 || r > n - 1 + 0.6 || alineada(r)) return
+    // en táctil la inercia se corta de inmediato; con la barra de scroll se espera a que se suelte
+    if (!tactil && performance.now() - ultimo < ASENTAR_MS) return
     if (r < 0) {
       if (r > -0.35 && dir > 0) irA(0)
       return
@@ -256,9 +360,7 @@ function escenario(raiz: HTMLElement): Escenario {
       if (r < n - 1 + 0.35 && dir < 0) irA(n - 1)
       return
     }
-    const fr = r - Math.floor(r)
-    if (fr < 0.0015 || fr > 0.9985) return
-    irA(dir > 0 ? (fr > UMBRAL ? Math.ceil(r) : Math.floor(r)) : dir < 0 ? (fr < 1 - UMBRAL ? Math.floor(r) : Math.ceil(r)) : Math.round(r))
+    irA(dir > 0 ? Math.ceil(r) : dir < 0 ? Math.floor(r) : Math.round(r))
   }
 
   const subs: ((ps: number, t: number) => void)[] = []
@@ -274,11 +376,13 @@ function escenario(raiz: HTMLElement): Escenario {
     asentar()
   }
 
-  addEventListener('wheel', onWheel, { passive: true })
+  addEventListener('wheel', onWheel, { passive: false, capture: true })
   addEventListener('keydown', onKey)
   addEventListener('touchstart', onTouchStart, { passive: true })
+  addEventListener('touchmove', onTouchMove, { passive: false })
   addEventListener('touchend', onTouchEnd, { passive: true })
   addEventListener('touchcancel', onTouchEnd, { passive: true })
+  addEventListener('resize', onResize)
   raiz.addEventListener('click', onClick)
   raiz.addEventListener('focusin', onFocus)
   aplicar()
@@ -291,11 +395,14 @@ function escenario(raiz: HTMLElement): Escenario {
     parar: () => {
       parar()
       clearTimeout(tFin)
-      removeEventListener('wheel', onWheel)
+      html.style.overflow = ''
+      removeEventListener('wheel', onWheel, { capture: true })
       removeEventListener('keydown', onKey)
       removeEventListener('touchstart', onTouchStart)
+      removeEventListener('touchmove', onTouchMove)
       removeEventListener('touchend', onTouchEnd)
       removeEventListener('touchcancel', onTouchEnd)
+      removeEventListener('resize', onResize)
       raiz.removeEventListener('click', onClick)
       raiz.removeEventListener('focusin', onFocus)
       delete raiz.dataset.navLista
@@ -472,13 +579,13 @@ uniform mat4 uVP;
 varying vec3 vP;varying vec3 vN;varying vec2 vUV;
 void main(){vP=aP;vN=aN;vUV=aUV;gl_Position=uVP*vec4(aP,1.);}`
 
-// Nácar: lavanda (luna) → azul glaciar → menta (aurora) → lila, con brillo de vela en los bordes
+// Los colores del sitio: índigo de la luna → azul glaciar → verde aurora → índigo, con luz de vela en los bordes
 const FS_CINTA = `precision mediump float;
 uniform vec3 uCam;uniform float uT;uniform vec2 uNiebla;uniform vec2 uBorde;
 varying vec3 vP;varying vec3 vN;varying vec2 vUV;
 vec3 paleta(float u){
   u=fract(u)*4.;
-  vec3 a=vec3(.62,.6,.97),b=vec3(.45,.62,.98),c=vec3(.46,.86,.86),d=vec3(.76,.63,.98);
+  vec3 a=vec3(.46,.5,.9),b=vec3(.2,.55,.9),c=vec3(.16,.76,.68),d=vec3(.33,.42,.84);
   if(u<1.)return mix(a,b,u);if(u<2.)return mix(b,c,u-1.);if(u<3.)return mix(c,d,u-2.);return mix(d,a,u-3.);
 }
 void main(){
@@ -491,8 +598,8 @@ void main(){
   float spec=pow(max(dot(reflect(-L,N),V),0.),28.);
   vec3 base=paleta(vUV.x*2.+uT*.004);
   vec3 iri=.5+.5*cos(6.2832*(fr*1.1+vUV.x*3.+vec3(0.,.33,.67)));
-  vec3 col=base*(dif-bajo)+iri*.22*fr+vec3(1.,.93,.82)*(spec*.6+fr*.28);
-  col=mix(col,vec3(1.,.96,.9),smoothstep(.86,1.,abs(vUV.y))*.4);
+  vec3 col=base*(dif-bajo)+iri*.1*fr+vec3(1.,.91,.76)*(spec*.55+fr*.3);
+  col=mix(col,vec3(1.,.91,.76),smoothstep(.86,1.,abs(vUV.y))*.45);
   float d=length(uCam-vP);
   float a=.96*(1.-smoothstep(uNiebla.x,uNiebla.y,d));
   if(uBorde.y>.5)a*=smoothstep(0.,uBorde.y,uBorde.x-gl_FragCoord.y);
@@ -549,9 +656,9 @@ const PARADAS: Record<'h' | 'v', Parada[]> = {
 /** Parada 6, la revelación: el ∞ completo, centrado y de frente (un poco desde arriba: se siente 3D). */
 const VISTA_FINAL = {
   elev: 1.22, // ángulo sobre el plano del ∞ (π/2 = justo desde arriba)
-  ancho: 0.7, // fracción del ancho de la pantalla que ocupa el ∞
+  ancho: { h: 0.44, v: 0.7 }, // fracción del ancho de la pantalla que ocupa el ∞ (deja aire al texto de abajo)
   fov: { h: 0.72, v: 1.0 },
-  ey: { h: 0.24, v: 0.34 }, // el ∞ arriba; el título y el texto van debajo
+  ey: { h: 0.3, v: 0.42 }, // el ∞ arriba; el título y el texto van debajo
 }
 
 /** Niebla (inicio y fin, en unidades del ∞) en los acercamientos: lo lejano se desvanece, solo se ven fragmentos. */
@@ -670,7 +777,7 @@ function cinta(canvas: HTMLCanvasElement, esc: Escenario) {
   /** Vista completa: distancia justa para que el ∞ ocupe VISTA_FINAL.ancho de la pantalla. */
   const vistaFinal = (vertical: boolean, tiempo: number): Toma => {
     const fov = VISTA_FINAL.fov[vertical ? 'v' : 'h']
-    const d = (A + ANCHO * 0.6) / (VISTA_FINAL.ancho * Math.tan(fov / 2) * asp)
+    const d = (A + ANCHO * 0.6) / (VISTA_FINAL.ancho[vertical ? 'v' : 'h'] * Math.tan(fov / 2) * asp)
     const yaw = Math.sin(tiempo * 0.2) * 0.08 + sx * 0.16
     const elev = VISTA_FINAL.elev + sy * 0.06
     const ojo: V3 = [Math.sin(yaw) * Math.cos(elev) * d, Math.sin(elev) * d, Math.cos(yaw) * Math.cos(elev) * d]

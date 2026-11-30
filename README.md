@@ -12,9 +12,9 @@ Hay un solo objeto 3D: una cinta ancha en forma de ∞. Con el scroll, la cámar
 
 - **Escenas y contenido:** `src/components/sections/Recorrido.tsx`. El arreglo `ESCENAS` es la lista editable: orden, servicio, color de la tarjeta y lugar de la tarjeta en escritorio. Los textos salen de `src/content/servicios.ts`.
 - **Parte viva:** `src/components/effects/recorrido-vivo.ts`. Se descarga aparte y solo cuando el recorrido se acerca a la pantalla. Con `prefers-reduced-motion` no se carga: las escenas quedan quietas, una tras otra, con el ∞ completo al final.
-- **Escenario fijo:** mientras dura el recorrido, una pantalla queda fija. Cada escena equivale a 100dvh de scroll (600dvh en total), y ese scroll mueve la cámara en una sola toma continua.
+- **Escenario fijo con paso por gestos:** mientras dura el recorrido, una pantalla queda fija (cada escena equivale a 100dvh de scroll, 600dvh en total). Cada gesto (rueda, trackpad, dedo o flechas) lleva la cámara a la parada siguiente en un vuelo continuo; la inercia del trackpad no se salta escenas. En la primera y la última parada, el scroll sale normal.
 - **Transiciones:** los fondos se funden de una escena a otra y cada tarjeta entra con un fundido.
-- **Paradas:** al soltar el scroll, la cámara se asienta en la parada más cercana. Los puntos de la derecha llevan a cualquiera de ellas.
+- **Paradas:** si el scroll queda a media escena (barra de scroll, cambio de tamaño), la cámara se asienta en la parada más cercana. Los puntos de la derecha llevan a cualquiera de ellas.
 
 ### Cómo se construye la cinta
 
@@ -46,6 +46,6 @@ Entre parada y parada, cada valor sigue una curva suave por todas las paradas. A
 
 - **Listón más ancho:** `ANCHO`, el medio ancho de la cinta.
 - **Cámara más cerca:** baja la `distancia` de la parada (o su `fov`).
-- **Suavizado del vuelo:** `SUAVIZADO`, en segundos. `ASENTAR_MS` es cuánto espera sin scroll antes de asentarse.
-- **Tamaño del ∞ completo:** `VISTA_FINAL.ancho`, la fracción del ancho de la pantalla (0.7).
-- **Fondos de cada escena:** clases `.fondo-*` en `src/index.css`.
+- **Vuelo entre paradas:** `DURACION` (segundos por gesto), `SUAVIZADO` (suavizado de la cámara) y `PAUSA_MS` (pausa que separa un gesto de la inercia del anterior).
+- **Tamaño del ∞ completo:** `VISTA_FINAL.ancho`, la fracción del ancho de la pantalla (0.44 en horizontal, 0.7 en vertical).
+- **Fondos de cada escena:** clases `.fondo-*` en `src/index.css`. El atardecer (familiar) son SVG que genera `python scripts/atardecer.py src/assets/brand/web`.
