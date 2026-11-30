@@ -42,19 +42,26 @@
   --color-kid-shadow: rgb(40 30 90 / 0.25); /* sombra de las figuras */
   --color-kid-50: #f6f4fc; /* infantil: blanco lavanda */
   --color-kid-100: #ebe6fa;
-  --color-teen-700: #3a1670; /* adolescentes: morado */
+  --color-teen-500: #6a2fb0; /* adolescentes: morado */
+  --color-teen-700: #3a1670;
   --color-teen-900: #1c0a3d;
-  --color-calm-600: #0d6f6a; /* individual: verde agua */
+  --color-calm-500: #1f8f86; /* individual: verde agua */
+  --color-calm-600: #0d6f6a;
   --color-calm-800: #07514f;
   --color-sky-day-300: #a9d2f2; /* pareja: cielo */
   --color-sky-day-500: #4b98d4;
-  --color-sunset-900: #2b1f5c; /* familiar: atardecer */
-  --color-sunset-700: #7a3f8a;
-  --color-sunset-500: #e0677a;
-  --color-sunset-400: #f59a5f;
-  --color-sunset-200: #ffd98a;
-  --color-sunset-hill-700: #4a2147;
-  --color-sunset-hill-900: #2a1230;
+  --color-sunset-900: #33245f; /* familiar: atardecer cálido, de violeta a dorado */
+  --color-sunset-800: #4f3276;
+  --color-sunset-700: #8a4a8c;
+  --color-sunset-600: #c86a8a;
+  --color-sunset-500: #ee8a70;
+  --color-sunset-400: #f7ad6f;
+  --color-sunset-200: #ffd99a;
+  --color-sunset-100: #ffecc9;
+  --color-sunset-hill-500: #b5698a; /* montes lejanos en bruma */
+  --color-sunset-hill-600: #7a3c66;
+  --color-sunset-hill-700: #4f2550;
+  --color-sunset-hill-900: #26112c; /* la loma de la casa */
   --color-mist: #aeb6d8; /* texto secundario sobre noche (AA) */
 
   --font-serif: 'Fraunces Variable', ui-serif, Georgia, serif;
@@ -390,26 +397,32 @@
 }
 
 /* ───────────── Recorrido del infinito ───────────── */
-/* Cada escena funde su parte baja con el color de arriba de la siguiente: sin cortes al bajar */
+/* Cada escena es una pantalla completa e independiente (se pasa de una a otra con un gesto) */
 .tramo-infantil {
-  background: linear-gradient(180deg, var(--color-kid-50) 0%, var(--color-kid-100) 88%, var(--color-teen-700) 100%);
+  background:
+    radial-gradient(60% 50% at 30% 30%, var(--color-starlight), transparent 70%),
+    linear-gradient(180deg, var(--color-kid-50) 0%, var(--color-kid-100) 100%);
 }
 .tramo-adolescentes {
-  background: linear-gradient(180deg, var(--color-teen-700) 0%, var(--color-teen-900) 88%, var(--color-calm-800) 100%);
+  background:
+    radial-gradient(70% 55% at 35% 20%, color-mix(in oklab, var(--color-teen-500) 45%, transparent), transparent 75%),
+    linear-gradient(180deg, var(--color-teen-700) 0%, var(--color-teen-900) 100%);
 }
 .tramo-individual {
-  background: linear-gradient(180deg, var(--color-calm-800) 0%, var(--color-calm-600) 88%, var(--color-sky-day-500) 100%);
+  background:
+    radial-gradient(55% 50% at 28% 32%, color-mix(in oklab, var(--color-calm-500) 55%, transparent), transparent 75%),
+    linear-gradient(180deg, var(--color-calm-800) 0%, var(--color-calm-600) 100%);
 }
 .tramo-pareja {
-  background: linear-gradient(180deg, var(--color-sky-day-500) 0%, var(--color-sky-day-300) 88%, var(--color-sunset-900) 100%);
+  background: linear-gradient(180deg, var(--color-sky-day-500) 0%, var(--color-sky-day-300) 100%);
 }
 .tramo-familiar {
-  background:
-    radial-gradient(45% 30% at 64% 58%, color-mix(in oklab, var(--color-sunset-200) 70%, transparent), transparent 70%),
-    linear-gradient(180deg, var(--color-sunset-900) 0%, var(--color-sunset-700) 30%, var(--color-sunset-500) 52%, var(--color-sunset-400) 64%, var(--color-sunset-200) 76%, var(--color-sunset-hill-700) 80%);
+  background: var(--color-sunset-900);
 }
 .tramo-final {
-  background: linear-gradient(180deg, var(--color-sunset-hill-900) 0%, var(--color-night-900) 30%, var(--color-night-950) 100%);
+  background:
+    radial-gradient(60% 45% at 50% 45%, color-mix(in oklab, var(--color-moon-700) 30%, transparent), transparent 75%),
+    linear-gradient(180deg, var(--color-night-900) 0%, var(--color-night-950) 100%);
 }
 
 .cuerpo { touch-action: none; cursor: grab; user-select: none; will-change: transform; }
@@ -430,12 +443,6 @@
   45%, 55% { transform: scale(1.08); opacity: 1; }
 }
 
-/* Familiar: el sol que se oculta */
-.sol {
-  background: radial-gradient(closest-side, var(--color-candle-50), var(--color-sunset-200) 45%, color-mix(in oklab, var(--color-sunset-400) 0%, transparent));
-  box-shadow: 0 0 120px 40px color-mix(in oklab, var(--color-sunset-200) 45%, transparent);
-}
-
 @keyframes aleteo {
   0%, 100% { transform: scaleY(1); }
   50% { transform: scaleY(-0.55); }
@@ -444,19 +451,154 @@
   from { transform: translate3d(-40%, 10%, 0); }
   to { transform: translate3d(140vw, -14%, 0); }
 }
-@keyframes nube {
-  from { transform: translateX(-3%); }
-  to { transform: translateX(3%); }
+/* Familiar: humo de la chimenea, ventanas encendidas y luciérnagas */
+.humo circle { transform-box: fill-box; transform-origin: center; opacity: 0; }
+@keyframes humo {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+  20% { opacity: 0.45; }
+  100% { transform: translate(16px, -52px) scale(2.4); opacity: 0; }
+}
+@keyframes ventana {
+  0%, 100% { opacity: 0.95; }
+  40% { opacity: 0.78; }
+  60% { opacity: 1; }
+}
+@keyframes chispa {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.95; }
+}
+
+/* Con el recorrido vivo, la tarjeta de cada escena entra cuando la escena se activa */
+.recorrido[data-js-vivo] .tarjeta {
+  opacity: 0;
+  transform: translateY(1.5rem);
+  filter: blur(6px);
+  transition: opacity 0.6s var(--ease-soft), transform 0.8s var(--ease-soft), filter 0.6s var(--ease-soft);
+}
+.recorrido[data-js-vivo] .tramo[data-activa] .tarjeta {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition-delay: 0.25s;
+}
+/* los juguetes SVG son el respaldo: con WebGL se dibujan en 3D */
+.recorrido[data-gl] .juguete { visibility: hidden; }
+
+/* Final: con la cinta 3D viva, el ∞ estático sobra */
+.recorrido[data-js-cinta] .infinito-estatico { display: none; }
+
+/* Final: cada escena marcada en su punto del ∞ (sin JS: una fila de enlaces) */
+.etiquetas .punto,
+.etiquetas .detalle,
+.marcas { display: none; }
+.recorrido[data-js-cinta] .etiquetas > li {
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-soft);
+}
+.recorrido[data-js-cinta] .tramo[data-activa] .etiquetas > li {
+  opacity: 1;
+  transition-delay: calc(0.5s + var(--i, 0) * 0.12s);
+}
+
+/* Desktop: la etiqueta sobre su punto; al pasar el cursor o enfocar, la descripción debajo */
+@media (min-width: 40rem) {
+  .recorrido[data-js-cinta] .etiquetas {
+    inset: 0;
+    display: block;
+    padding: 0;
+    pointer-events: none;
+  }
+  .recorrido[data-js-cinta] .etiquetas > li {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    justify-items: center;
+    gap: 0.45rem;
+    transform: translate3d(var(--x, -999px), var(--y, -999px), 0) translate(-50%, calc(-100% + 0.3rem));
+  }
+  .recorrido[data-js-cinta] .tramo[data-activa] .etiquetas > li { pointer-events: auto; }
+  .recorrido[data-js-cinta] .etiquetas .punto {
+    display: block;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--color-candle-200);
+    box-shadow: 0 0 14px 4px color-mix(in oklab, var(--color-candle-500) 60%, transparent);
+  }
+  .recorrido[data-js-cinta] .etiquetas .detalle {
+    position: absolute;
+    top: calc(100% + 0.7rem);
+    left: 50%;
+    display: block;
+    width: min(19rem, 80vw);
+    padding: 0.9rem 1.1rem;
+    border-radius: 1.1rem;
+    background: color-mix(in oklab, var(--color-night-950) 74%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-starlight) 16%, transparent);
+    backdrop-filter: blur(14px);
+    color: var(--color-moon-100);
+    font-size: 0.92rem;
+    line-height: 1.55;
+    text-align: left;
+    white-space: normal;
+    opacity: 0;
+    translate: -50% -0.4rem;
+    pointer-events: none;
+    transition: opacity 0.35s var(--ease-soft), translate 0.45s var(--ease-soft);
+  }
+  .recorrido[data-js-cinta] .etiquetas > li:is(:hover, :focus-within) { z-index: 1; }
+  .recorrido[data-js-cinta] .etiquetas > li:is(:hover, :focus-within) .detalle {
+    opacity: 1;
+    translate: -50% 0;
+  }
+}
+
+/* Celular: el número de cada escena sobre el ∞ y la lista debajo, sin encimarse */
+@media (max-width: 39.99rem) {
+  .recorrido[data-js-cinta] .etiquetas {
+    top: auto;
+    bottom: calc(max(2.5rem, env(safe-area-inset-bottom)) + 4.25rem);
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+  }
+  .recorrido[data-js-cinta] .marcas { display: block; }
+  .recorrido[data-js-cinta] .marcas > span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: var(--color-candle-200);
+    color: var(--color-night-900);
+    font-size: 0.78rem;
+    font-weight: 700;
+    box-shadow: 0 0 16px 4px color-mix(in oklab, var(--color-candle-500) 55%, transparent);
+    transform: translate3d(var(--x, -999px), var(--y, -999px), 0) translate(-50%, -50%);
+    opacity: 0;
+    transition: opacity 0.6s var(--ease-soft);
+  }
+  .recorrido[data-js-cinta] .tramo[data-activa] .marcas > span {
+    opacity: 1;
+    transition-delay: calc(0.5s + var(--i, 0) * 0.12s);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .respira span { animation: respira 9s ease-in-out infinite; }
   .respira span:nth-child(2) { animation-delay: -0.6s; }
   .respira span:nth-child(3) { animation-delay: -1.2s; }
-  .aves { animation: vuelo 38s linear infinite; }
-  .aves .ala { transform-box: fill-box; transform-origin: 50% 100%; animation: aleteo var(--d, 0.7s) ease-in-out infinite; }
-  .nube-deriva { animation: nube 24s ease-in-out infinite alternate; }
-  .nube-deriva:nth-child(even) { animation-duration: 31s; animation-direction: alternate-reverse; }
+  .aves { animation: vuelo 52s linear infinite; }
+  .aves .ala { transform-box: fill-box; transform-origin: 50% 100%; animation: aleteo var(--d, 0.9s) ease-in-out infinite; }
+  .humo circle { animation: humo 6s ease-out infinite; }
+  .humo circle:nth-child(2) { animation-delay: -2s; }
+  .humo circle:nth-child(3) { animation-delay: -4s; }
+  .ventana { animation: ventana 5s ease-in-out infinite; }
+  .chispas circle { animation: chispa 3.2s ease-in-out var(--delay, 0s) infinite; }
 }
 
 html[data-nav-oscura] header nav[aria-label='Principal'] {
