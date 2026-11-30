@@ -50,18 +50,14 @@
   --color-calm-800: #07514f;
   --color-sky-day-300: #a9d2f2; /* pareja: cielo */
   --color-sky-day-500: #4b98d4;
-  --color-sunset-900: #33245f; /* familiar: atardecer cálido, de violeta a dorado */
-  --color-sunset-800: #4f3276;
-  --color-sunset-700: #8a4a8c;
-  --color-sunset-600: #c86a8a;
-  --color-sunset-500: #ee8a70;
-  --color-sunset-400: #f7ad6f;
-  --color-sunset-200: #ffd99a;
-  --color-sunset-100: #ffecc9;
-  --color-sunset-hill-500: #b5698a; /* montes lejanos en bruma */
-  --color-sunset-hill-600: #7a3c66;
-  --color-sunset-hill-700: #4f2550;
-  --color-sunset-hill-900: #26112c; /* la loma de la casa */
+  --color-sunset-700: #9c4d6b; /* familiar: atardecer en el mar, de malva a amarillo en el horizonte */
+  --color-sunset-600: #b86b65;
+  --color-sunset-500: #d6955d;
+  --color-sunset-400: #ebb457;
+  --color-sunset-300: #f2cf6e;
+  --color-sunset-200: #f7ea8a;
+  --color-sunset-100: #fbf6b0;
+  --color-sunset-50: #fff8d6; /* el sol */
   --color-mist: #aeb6d8; /* texto secundario sobre noche (AA) */
 
   --font-serif: 'Fraunces Variable', ui-serif, Georgia, serif;
@@ -397,6 +393,36 @@
 }
 
 /* ───────────── Recorrido del infinito ───────────── */
+/* De la noche al blanco de la primera escena: un solo tono (azul), la luminosidad sube pareja (oklab, paradas en curva suave) */
+.hacia-infantil {
+  /* respaldo sin "in oklab" (navegadores viejos descartan la línea de abajo) */
+  background: linear-gradient(
+    180deg,
+    var(--color-night-950) 0%,
+    var(--color-night-900) 15%,
+    var(--color-night-800) 23%,
+    var(--color-night-700) 29%,
+    var(--color-moon-700) 38%,
+    var(--color-fog-400) 50%,
+    var(--color-sky-day-500) 58%,
+    var(--color-sky-day-300) 75%,
+    var(--color-kid-100) 88%,
+    var(--color-kid-50) 100%
+  );
+  background: linear-gradient(
+    in oklab 180deg,
+    var(--color-night-950) 0%,
+    var(--color-night-900) 15%,
+    var(--color-night-800) 23%,
+    var(--color-night-700) 29%,
+    var(--color-moon-700) 38%,
+    var(--color-fog-400) 50%,
+    var(--color-sky-day-500) 58%,
+    var(--color-sky-day-300) 75%,
+    var(--color-kid-100) 88%,
+    var(--color-kid-50) 100%
+  );
+}
 /* Cada escena es una pantalla completa e independiente (se pasa de una a otra con un gesto) */
 .tramo-infantil {
   background:
@@ -416,8 +442,21 @@
 .tramo-pareja {
   background: linear-gradient(180deg, var(--color-sky-day-500) 0%, var(--color-sky-day-300) 100%);
 }
+/* El mismo atardecer que dibuja el SVG: respaldo y, de paso, Tailwind emite todas las variables del cielo
+   (solo emite las que encuentra en CSS o en clases; los <stop> del SVG las piden por nombre) */
 .tramo-familiar {
-  background: var(--color-sunset-900);
+  background: linear-gradient(
+    180deg,
+    var(--color-sunset-700) 0%,
+    var(--color-sunset-600) 20.7%,
+    var(--color-sunset-500) 37.9%,
+    var(--color-sunset-400) 49.6%,
+    var(--color-sunset-300) 58.6%,
+    var(--color-sunset-200) 64.8%,
+    var(--color-sunset-100) 68.9%,
+    var(--color-night-700) 68.9%,
+    var(--color-night-800) 100%
+  );
 }
 .tramo-final {
   background:
@@ -450,22 +489,6 @@
 @keyframes vuelo {
   from { transform: translate3d(-40%, 10%, 0); }
   to { transform: translate3d(140vw, -14%, 0); }
-}
-/* Familiar: humo de la chimenea, ventanas encendidas y luciérnagas */
-.humo circle { transform-box: fill-box; transform-origin: center; opacity: 0; }
-@keyframes humo {
-  0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
-  20% { opacity: 0.45; }
-  100% { transform: translate(16px, -52px) scale(2.4); opacity: 0; }
-}
-@keyframes ventana {
-  0%, 100% { opacity: 0.95; }
-  40% { opacity: 0.78; }
-  60% { opacity: 1; }
-}
-@keyframes chispa {
-  0%, 100% { opacity: 0.15; }
-  50% { opacity: 0.95; }
 }
 
 /* Con el recorrido vivo, la tarjeta de cada escena entra cuando la escena se activa */
@@ -594,11 +617,6 @@
   .respira span:nth-child(3) { animation-delay: -1.2s; }
   .aves { animation: vuelo 52s linear infinite; }
   .aves .ala { transform-box: fill-box; transform-origin: 50% 100%; animation: aleteo var(--d, 0.9s) ease-in-out infinite; }
-  .humo circle { animation: humo 6s ease-out infinite; }
-  .humo circle:nth-child(2) { animation-delay: -2s; }
-  .humo circle:nth-child(3) { animation-delay: -4s; }
-  .ventana { animation: ventana 5s ease-in-out infinite; }
-  .chispas circle { animation: chispa 3.2s ease-in-out var(--delay, 0s) infinite; }
 }
 
 html[data-nav-oscura] header nav[aria-label='Principal'] {

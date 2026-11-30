@@ -413,7 +413,7 @@ void main(){vP=aP;vN=aN;vUV=aUV;gl_Position=uVP*vec4(aP,1.);}`
 
 // Nácar: lavanda (luna) → azul glaciar → menta (aurora) → lila, con brillo de vela en los bordes
 const FS_CINTA = `precision mediump float;
-uniform vec3 uCam;uniform float uT;uniform vec2 uNiebla;
+uniform vec3 uCam;uniform float uT;uniform vec2 uNiebla;uniform vec2 uBorde;
 varying vec3 vP;varying vec3 vN;varying vec2 vUV;
 vec3 paleta(float u){
   u=fract(u)*4.;
@@ -434,6 +434,7 @@ void main(){
   col=mix(col,vec3(1.,.96,.9),smoothstep(.86,1.,abs(vUV.y))*.4);
   float d=length(uCam-vP);
   float a=.96*(1.-smoothstep(uNiebla.x,uNiebla.y,d));
+  if(uBorde.y>.5)a*=smoothstep(0.,uBorde.y,uBorde.x-gl_FragCoord.y);
   gl_FragColor=vec4(clamp(col,0.,1.)*a,a);
 }`
 
@@ -485,6 +486,7 @@ function cinta(raiz: HTMLElement, canvas: HTMLCanvasElement, progreso: () => num
   const uCam = gl.getUniformLocation(prog, 'uCam')
   const uT = gl.getUniformLocation(prog, 'uT')
   const uNiebla = gl.getUniformLocation(prog, 'uNiebla')
+  const uBorde = gl.getUniformLocation(prog, 'uBorde')
   gl.enable(gl.DEPTH_TEST)
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
@@ -560,6 +562,8 @@ function cinta(raiz: HTMLElement, canvas: HTMLCanvasElement, progreso: () => num
     gl.uniform3fv(uCam, actual.ojo)
     gl.uniform1f(uT, tiempo)
     gl.uniform2f(uNiebla, 22 + e * 26, 42 + e * 30)
+    // al llegar, el borde de arriba del lienzo aún está en pantalla: la cinta aparece desvanecida, sin corte
+    gl.uniform2f(uBorde, canvas.height, p < 0 ? Math.min(-p, 0.6) * canvas.height : 0)
     gl.drawElements(gl.TRIANGLES, g.idx.length, gl.UNSIGNED_SHORT, 0)
 
     // vista final: cada escena en su punto del ∞
@@ -587,79 +591,227 @@ function cinta(raiz: HTMLElement, canvas: HTMLCanvasElement, progreso: () => num
 
 /* ═════════════════════════ Fuegos artificiales (adolescentes) ═════════════════════════ */
 
-const COLORES = ['#7df5da', '#ffe7c2', '#f5b971', '#9b7bf0', '#f48fb1', '#6ec6ff', '#ffd98a']
+const COLORES = ['#7df5da', '#ffe7c2', '#f5b971', '#9b7bf0', '#f48fb1', '#6ec6ff', '#ffd98a', '#ff8fd0', '#b4f27a']
+
+/** Chispa suave de un color, pintada una sola vez: dibujarla es mucho más barato que arc + fill. */
+function chispa(color: string, nucleo = 0.25) {
+  const c = document.createElement('canvas')
+  c.width = c.height = 32
+  const g = c.getContext('2d')
+  if (g) {
+    const r = g.createRadialGradient(16, 16, 0, 16, 16, 16)
+    r.addColorStop(0, '#fff')
+    r.addColorStop(nucleo, color)
+    r.addColorStop(Math.min(0.9, nucleo * 2), `${color}55`)
+    r.addColorStop(1, `${color}00`)
+    g.fillStyle = r
+    g.fillRect(0, 0, 32, 32)
+  }
+  return c
+}
+
+type Estallido = 'peonia' | 'anillo' | 'sauce' | 'palmera' | 'crepitante' | 'doble'
+const ESTALLIDOS: Estallido[] = ['peonia', 'peonia', 'doble', 'anillo', 'sauce', 'palmera', 'crepitante']
+
+type Chispa = {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  vida: number // de 1 a 0
+  baja: number // vida que pierde por segundo
+  roce: number // frenado por cuadro (a 60 fps)
+  peso: number // cuánto le afecta la gravedad
+  r: number
+  img: HTMLCanvasElement
+  estela?: boolean // deja chispas detrás (cohetes, palmera)
+  truena?: boolean // al apagarse revienta en chispitas (crepitante)
+  titila?: boolean
+  cohete?: Estallido // si es un cohete: el estallido que hará arriba
+  c1?: number
+  c2?: number
+}
 
 function fuegos(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return () => {}
-  type P = { x: number; y: number; vx: number; vy: number; vida: number; c: string; cohete?: boolean; meta?: number }
-  let ps: P[] = []
+  const sprites = COLORES.map((c) => chispa(c))
+  const dorado = sprites[6]
+  const blanco = chispa('#ffffff')
+  const destello = chispa('#fff1d6', 0.08)
+  const ligero = matchMedia('(pointer: coarse)').matches || innerWidth < 640 // celular: menos chispas
+  const TOPE = ligero ? 1100 : 2600
+  const dpr = Math.min(devicePixelRatio || 1, ligero ? 1.25 : 1.5)
   let w = 0
   let h = 0
-  const dpr = Math.min(devicePixelRatio || 1, 1.5)
+  let escala = 1
+  let tam = 1
   const medir = () => {
     w = canvas.clientWidth
     h = canvas.clientHeight
-    canvas.width = w * dpr
-    canvas.height = h * dpr
+    canvas.width = Math.round(w * dpr)
+    canvas.height = Math.round(h * dpr)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    escala = Math.min(w, h) / 800 // el tamaño de los estallidos sigue al de la pantalla
+    tam = 0.65 + 0.35 * Math.min(1, escala)
   }
   medir()
   const ro = new ResizeObserver(medir)
   ro.observe(canvas)
-  let proximo = 0
-  let antes = 0
-  const lanzar = () => {
-    const x = w * (0.15 + Math.random() * 0.7)
-    ps.push({ x, y: h + 10, vx: (Math.random() - 0.5) * 40, vy: -h * (0.9 + Math.random() * 0.35), vida: 1, c: '#ffe7c2', cohete: true, meta: h * (0.15 + Math.random() * 0.3) })
+
+  const azar = (a: number, b: number) => a + Math.random() * (b - a)
+  const color = () => Math.floor(Math.random() * COLORES.length)
+  let ps: Chispa[] = []
+  let nuevas: Chispa[] = []
+  let cola: { t: number; x: number }[] = []
+
+  const cohete = (x: number) => {
+    const meta = h * azar(0.08, 0.46)
+    const vy = -Math.sqrt(2 * h * 0.55 * (h + 10 - meta)) // sube justo hasta la altura del estallido
+    const cohete = ESTALLIDOS[Math.floor(Math.random() * ESTALLIDOS.length)]
+    nuevas.push({ x, y: h + 10, vx: azar(-30, 30) * escala, vy, vida: 1, baja: 0, roce: 1, peso: 0, r: 2.2, img: dorado, estela: true, cohete, c1: color(), c2: color() })
   }
-  const estallar = (x: number, y: number) => {
-    const c = COLORES[Math.floor(Math.random() * COLORES.length)]
-    const c2 = COLORES[Math.floor(Math.random() * COLORES.length)]
-    const k = 70
-    for (let i = 0; i < k; i++) {
-      const a = (i / k) * Math.PI * 2
-      const v = 120 + Math.random() * 160
-      ps.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 1, c: i % 3 ? c : c2 })
+
+  const estallar = (p: Chispa) => {
+    const k = (n: number) => Math.round(n * (ligero ? 0.6 : 1))
+    const V = 420 * escala
+    const img1 = sprites[p.c1 ?? 0]
+    const img2 = sprites[p.c2 ?? 1]
+    const sale = (vx: number, vy: number, extra: Partial<Chispa> = {}) =>
+      nuevas.push({ x: p.x, y: p.y, vx, vy, vida: 1, baja: azar(0.5, 0.62), roce: 0.965, peso: 1, r: 2.4, img: img1, ...extra })
+    // dirección al azar sobre una esfera, vista de frente: el estallido se ve lleno, más denso al centro
+    const esfera = (n: number, v: number, extra: (i: number) => Partial<Chispa>) => {
+      for (let i = 0; i < n; i++) {
+        const z = azar(-1, 1)
+        const a = azar(0, Math.PI * 2)
+        const s = Math.sqrt(1 - z * z) * v * azar(0.92, 1.04)
+        sale(Math.cos(a) * s, Math.sin(a) * s, extra(i))
+      }
+    }
+    switch (p.cohete) {
+      case 'peonia':
+        esfera(k(120), V, (i) => ({ img: i % 3 ? img1 : img2 }))
+        break
+      case 'crepitante':
+        esfera(k(100), V, () => ({ truena: true, titila: true }))
+        break
+      case 'doble':
+        esfera(k(90), V, () => ({}))
+        esfera(k(45), V * 0.5, () => ({ img: img2 }))
+        break
+      case 'anillo': {
+        const giro = azar(0, Math.PI)
+        const incl = azar(0.3, 0.85)
+        const n = k(72)
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2
+          const x = Math.cos(a) * V
+          const y = Math.sin(a) * V * incl
+          sale(x * Math.cos(giro) - y * Math.sin(giro), x * Math.sin(giro) + y * Math.cos(giro))
+        }
+        esfera(k(24), V * 0.3, () => ({ img: img2 }))
+        break
+      }
+      case 'sauce':
+        esfera(k(100), V * 0.75, () => ({ img: dorado, baja: azar(0.28, 0.36), roce: 0.95, peso: 0.75, r: 2, titila: true }))
+        break
+      case 'palmera': {
+        const n = 9
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2 + azar(-0.12, 0.12)
+          sale(Math.cos(a) * V * 1.05, Math.sin(a) * V * 1.05 - V * 0.2, { img: dorado, r: 3.2, estela: true, baja: 0.45, roce: 0.97, peso: 1.1 })
+        }
+        break
+      }
+    }
+    // destello del estallido
+    nuevas.push({ x: p.x, y: p.y, vx: 0, vy: 0, vida: 0.9, baja: 6, roce: 1, peso: 0, r: 12 * escala + 6, img: destello })
+  }
+
+  let proximo = 0
+  let gran = 0
+  let antes = 0
+  const programar = (t: number) => {
+    // al entrar (o volver) a la escena: una salva de bienvenida
+    if (!antes || t - antes > 400) {
+      for (let i = 0; i < 3; i++) cola.push({ t: t + i * 160, x: w * (0.2 + i * 0.3 + azar(-0.06, 0.06)) })
+      proximo = t + 700
+      gran = t + azar(7000, 9000)
+    }
+    if (t >= gran) {
+      // gran final: una ráfaga de cohetes a lo ancho
+      const n = ligero ? 4 : 7
+      for (let i = 0; i < n; i++) cola.push({ t: t + i * 140, x: w * (0.08 + (0.84 * (i + 0.5)) / n) })
+      gran = t + azar(9000, 13000)
+    }
+    if (t >= proximo) {
+      const salva = Math.random() < 0.3 ? 2 + Math.floor(Math.random() * 3) : 1
+      for (let i = 0; i < salva; i++) cola.push({ t: t + i * azar(90, 200), x: w * azar(0.06, 0.94) })
+      proximo = t + (ligero ? azar(650, 1200) : azar(380, 900))
+    }
+    if (cola.length && ps.length < TOPE) {
+      const quedan: typeof cola = []
+      for (const c of cola) {
+        if (c.t <= t) cohete(c.x)
+        else quedan.push(c)
+      }
+      cola = quedan
     }
   }
+
   const cuadro = (t: number) => {
     const dt = Math.min(0.05, (t - (antes || t)) / 1000)
+    programar(t)
     antes = t
-    if (t > proximo) {
-      lanzar()
-      proximo = t + 1400 + Math.random() * 1600
-    }
     // estela: borra un poco cada cuadro en lugar de todo
     ctx.globalCompositeOperation = 'destination-out'
-    ctx.fillStyle = 'rgba(0,0,0,0.22)'
+    ctx.fillStyle = 'rgba(0,0,0,0.2)'
     ctx.fillRect(0, 0, w, h)
     ctx.globalCompositeOperation = 'lighter'
-    const vivos: P[] = []
+    const g = h * 0.12
+    const vivos: Chispa[] = []
     for (const p of ps) {
       p.x += p.vx * dt
       p.y += p.vy * dt
       if (p.cohete) {
         p.vy += h * 0.55 * dt
-        if (p.y <= (p.meta ?? 0) || p.vy >= 0) {
-          estallar(p.x, p.y)
+        if (p.vy >= 0) {
+          estallar(p)
           continue
         }
       } else {
-        p.vx *= 0.985
-        p.vy = p.vy * 0.985 + 90 * dt
-        p.vida -= dt * 0.55
-        if (p.vida <= 0) continue
+        const f = p.roce ** (dt * 60)
+        p.vx *= f
+        p.vy = p.vy * f + g * p.peso * dt
+        p.vida -= p.baja * dt
+        if (p.vida <= 0) {
+          if (p.truena && ps.length < TOPE)
+            for (let i = 0; i < 2; i++) nuevas.push({ x: p.x, y: p.y, vx: azar(-70, 70), vy: azar(-70, 70), vida: 1, baja: 3, roce: 0.9, peso: 0.3, r: 1.6, img: blanco })
+          continue
+        }
       }
-      ctx.globalAlpha = Math.max(0, p.vida)
-      ctx.fillStyle = p.c
-      ctx.beginPath()
-      ctx.arc(p.x, p.y, p.cohete ? 2.6 : 2.4, 0, Math.PI * 2)
-      ctx.fill()
+      if (p.estela && ps.length < TOPE)
+        nuevas.push({ x: p.x, y: p.y, vx: p.vx * 0.1 + azar(-12, 12), vy: p.vy * 0.1 + azar(-12, 12), vida: 0.8, baja: 2.4, roce: 0.94, peso: 0.4, r: 1.4, img: dorado })
+      ctx.globalAlpha = Math.min(1, p.titila && p.vida < 0.45 ? p.vida * azar(0.3, 1.6) : p.vida)
+      // la chispa se estira en la dirección en que va, tanto como avanzó en este cuadro: estela continua
+      const s = p.r * 4.5 * tam
+      const v = Math.hypot(p.vx, p.vy)
+      const paso = v * dt
+      if (paso > 1) {
+        const cx = p.vx / v
+        const sy = p.vy / v
+        ctx.setTransform(dpr * cx, dpr * sy, -dpr * sy, dpr * cx, dpr * (p.x - p.vx * dt * 0.5), dpr * (p.y - p.vy * dt * 0.5))
+        ctx.drawImage(p.img, -(s + paso) / 2, -s / 2, s + paso, s)
+      } else {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+        ctx.drawImage(p.img, p.x - s / 2, p.y - s / 2, s, s)
+      }
       vivos.push(p)
     }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.globalAlpha = 1
-    ps = vivos
+    ps = nuevas.length ? vivos.concat(nuevas) : vivos
+    nuevas = []
   }
   const parar = mientrasVisible(canvas, cuadro)
   return () => {

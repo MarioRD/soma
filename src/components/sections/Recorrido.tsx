@@ -1,4 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import arbol from '@/assets/brand/web/atardecer-arbol.svg'
+import palmeras from '@/assets/brand/web/atardecer-palmeras.svg'
 import mascota from '@/assets/brand/web/mascota.webp'
 import nube from '@/assets/brand/web/nube.webp'
 import { Stars } from '@/components/effects/Stars'
@@ -25,13 +27,16 @@ const TARJETA: Record<Tono, string> = {
   oscuro: 'bg-night-950/35 text-starlight ring-1 ring-starlight/20 shadow-[0_20px_60px_-30px_var(--color-night-950)]',
 }
 
-// Desktop: todas las tarjetas a la derecha. Celular: abajo, o arriba si lo importante de la escena está abajo.
-const LUGAR_TARJETA = 'left-1/2 -translate-x-1/2 sm:top-1/2 sm:right-[7%] sm:bottom-auto sm:left-auto sm:translate-x-0 sm:-translate-y-1/2'
+// Desktop: a la derecha, centrada. Celular: abajo. Arriba al centro si lo importante de la escena está abajo y a los lados.
+const LUGAR_TARJETA = {
+  centro: 'bottom-6 left-1/2 -translate-x-1/2 sm:top-1/2 sm:right-[7%] sm:bottom-auto sm:left-auto sm:translate-x-0 sm:-translate-y-1/2',
+  arriba: 'top-[max(5.25rem,10svh)] left-1/2 -translate-x-1/2 sm:top-[max(6.5rem,14svh)]',
+}
 
 function Tarjeta({ s, tono, arriba = false }: { s: Servicio; tono: Tono; arriba?: boolean }) {
   const claro = tono === 'claro'
   return (
-    <div className={`absolute z-20 w-[min(26rem,calc(100%-2.5rem))] ${arriba ? 'top-[max(5.25rem,10svh)]' : 'bottom-6'} ${LUGAR_TARJETA}`}>
+    <div className={`absolute z-20 w-[min(26rem,calc(100%-2.5rem))] ${LUGAR_TARJETA[arriba ? 'arriba' : 'centro']}`}>
       <article className={`tarjeta rounded-[1.75rem] p-6 backdrop-blur-xl sm:p-8 ${TARJETA[tono]}`}>
         <h3 className="text-[clamp(1.6rem,2.6vw,2.1rem)] leading-tight font-normal">{s.titulo}</h3>
         <p className={`mt-4 text-[1.02rem] leading-relaxed ${claro ? 'text-night-800' : 'text-moon-100'}`}>{s.lead}</p>
@@ -140,192 +145,118 @@ function Juguete({ forma, left, top, size }: (typeof JUGUETES)[number]) {
   )
 }
 
-/* ───────────── Familiar: atardecer acogedor con una casa encendida ───────────── */
+/* ───────────── Familiar: atardecer en el mar ───────────── */
 
-const AVES = Array.from({ length: 9 }, (_, i) => ({
-  x: (i % 3) * 28 + Math.floor(i / 3) * 9,
-  y: Math.floor(i / 3) * 14 + (i % 3) * 4,
-  s: 0.75 + ((i * 37) % 10) / 24,
-  d: `${0.8 + ((i * 13) % 7) / 18}s`,
-}))
+// Una familia de gaviotas (dos grandes y dos pequeñas) que cruza el cielo despacio
+const AVES = [
+  { x: 14, y: 14, s: 1, d: '1.05s' },
+  { x: 44, y: 4, s: 0.9, d: '1.15s' },
+  { x: 66, y: 22, s: 0.6, d: '0.8s' },
+  { x: 86, y: 12, s: 0.55, d: '0.74s' },
+]
 
 function Aves() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 110 60" className="aves pointer-events-none absolute top-[14%] left-0 z-20 w-[min(26rem,60vw)] text-sunset-hill-900/75">
+    <svg aria-hidden="true" viewBox="0 0 110 40" className="aves pointer-events-none absolute top-[17%] left-0 z-20 w-[min(15rem,42vw)] text-night-900/85">
       {AVES.map((a, i) => (
-        <g key={i} transform={`translate(${a.x} ${a.y}) scale(${a.s})`}>
+        <g key={i} transform={`translate(${a.x} ${a.y}) scale(${a.s})`} fill="currentColor">
           <g className="ala" style={{ '--d': a.d } as CSSProperties}>
-            <path d="M0 0Q-5-5-11-2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            <path d="M0 0Q5-5 11-2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            <path d="M0 1C-4-4-9-7-16-6-10-4-5-1-1 3Z" />
+            <path d="M0 1C4-4 9-7 16-6 10-4 5-1 1 3Z" />
           </g>
+          <ellipse cx="0" cy="2" rx="1.8" ry="1.2" />
         </g>
       ))}
     </svg>
   )
 }
 
+// Ojo: el color debe usarse también en CSS o en una clase; Tailwind solo emite las variables que encuentra
 const stop = (offset: string, color: string, opacity = 1) => <stop offset={offset} style={{ stopColor: `var(--color-${color})`, stopOpacity: opacity }} />
 
-// Mismo lienzo para el cielo (detrás de la cinta) y el paisaje (delante): coinciden en cualquier pantalla
+// Mismo lienzo para el cielo (detrás de la cinta) y el mar (delante): el horizonte coincide en cualquier pantalla
 const LIENZO = { viewBox: '0 0 1600 900', preserveAspectRatio: 'xMidYMax slice' } as const
+const HORIZONTE = 620
+const SOL = { x: 1000, r: 122 }
 
-const SOL = { x: 820, y: 668 }
+// Nube plana de ilustración: base recta y tres lomos
+const NUBE = 'M0 0H200A24 24 0 0 0 168-20 40 40 0 0 0 96-34 30 30 0 0 0 42-16 20 20 0 0 0 0 0Z'
+const NUBES = [
+  { x: 120, y: 360, s: 0.9 },
+  { x: 1180, y: 190, s: 0.85 },
+  { x: 1420, y: 330, s: 0.6 },
+  { x: 250, y: 600, s: 0.7 },
+  { x: 1300, y: 592, s: 0.65 },
+]
 
-/** Cielo del atardecer: degradado cálido, sol a medio ocultar, rayos y nubes encendidas desde abajo. */
+/** Cielo del atardecer: de malva a amarillo, el sol a medio ocultar con su halo y nubes planas. */
 function Cielo() {
   return (
     <svg aria-hidden="true" {...LIENZO} className="absolute inset-0 size-full">
       <defs>
-        <linearGradient id="at-cielo" x1="0" y1="0" x2="0" y2="1">
-          {stop('0', 'sunset-900')}
-          {stop('.2', 'sunset-800')}
-          {stop('.4', 'sunset-700')}
-          {stop('.55', 'sunset-600')}
-          {stop('.64', 'sunset-500')}
-          {stop('.7', 'sunset-400')}
-          {stop('.75', 'sunset-200')}
-          {stop('.8', 'sunset-100')}
+        <linearGradient id="at-cielo" x1="0" y1="0" x2="0" y2={HORIZONTE} gradientUnits="userSpaceOnUse">
+          {stop('0', 'sunset-700')}
+          {stop('.3', 'sunset-600')}
+          {stop('.55', 'sunset-500')}
+          {stop('.72', 'sunset-400')}
+          {stop('.85', 'sunset-300')}
+          {stop('.94', 'sunset-200')}
+          {stop('1', 'sunset-100')}
         </linearGradient>
-        <radialGradient id="at-halo">
-          {stop('0', 'candle-50', 0.95)}
-          {stop('.16', 'sunset-200', 0.7)}
-          {stop('.45', 'sunset-400', 0.25)}
-          {stop('1', 'sunset-400', 0)}
+        <radialGradient id="at-halo" cx={SOL.x} cy={HORIZONTE} r="560" gradientUnits="userSpaceOnUse">
+          {stop('0', 'sunset-50', 0.9)}
+          {stop('.22', 'sunset-100', 0.5)}
+          {stop('.55', 'sunset-300', 0.14)}
+          {stop('1', 'sunset-300', 0)}
         </radialGradient>
-        <radialGradient id="at-sol">
-          {stop('0', 'candle-50')}
-          {stop('.7', 'sunset-100')}
-          {stop('1', 'sunset-200')}
-        </radialGradient>
-        <linearGradient id="at-nube" x1="0" y1="0" x2="0" y2="1">
-          {stop('0', 'sunset-700', 0.45)}
-          {stop('.6', 'sunset-500', 0.8)}
-          {stop('1', 'sunset-200', 0.95)}
-        </linearGradient>
-        <linearGradient id="at-rayo" x1="0" y1="1" x2="0" y2="0">
-          {stop('0', 'candle-50', 0.5)}
-          {stop('1', 'candle-50', 0)}
-        </linearGradient>
-        <filter id="at-suave" x="-10%" y="-50%" width="120%" height="200%">
-          <feGaussianBlur stdDeviation="5" />
-        </filter>
       </defs>
-
       <rect width="1600" height="900" fill="url(#at-cielo)" />
-      <g opacity=".14">
-        {[
-          [120, 0, 260],
-          [460, 0, 580],
-          [780, 0, 880],
-          [1120, 0, 1250],
-          [1600, 60, 1600],
-        ].map(([a, y, b], i) => (
-          <polygon key={i} points={`${SOL.x},${SOL.y} ${a},${y} ${b},${i === 4 ? 230 : y}`} fill="url(#at-rayo)" />
+      <circle cx={SOL.x} cy={HORIZONTE} r="560" fill="url(#at-halo)" />
+      <circle cx={SOL.x} cy={HORIZONTE} r={SOL.r * 1.5} className="fill-sunset-50" opacity=".18" />
+      <circle cx={SOL.x} cy={HORIZONTE} r={SOL.r * 1.22} className="fill-sunset-50" opacity=".28" />
+      <circle cx={SOL.x} cy={HORIZONTE} r={SOL.r} className="fill-sunset-50" />
+      <g className="fill-sunset-50" opacity=".3">
+        {NUBES.map((n, i) => (
+          <path key={i} d={NUBE} transform={`translate(${n.x} ${n.y}) scale(${n.s})`} />
         ))}
-      </g>
-      <circle cx={SOL.x} cy={SOL.y} r="560" fill="url(#at-halo)" />
-      <circle cx={SOL.x} cy={SOL.y} r="92" fill="url(#at-sol)" />
-
-      <g filter="url(#at-suave)" fill="url(#at-nube)">
-        <path d="M220 318c80-34 180-40 260-30 84-16 204-14 300 16-96 20-284 30-560 14Z" />
-        <path d="M980 232c80-26 190-28 270-18 72-12 170-6 214 14-92 18-344 24-484 4Z" />
-        <path d="M560 452c60-18 160-22 230-12 52-8 130-4 160 12-90 14-290 16-390 0Z" />
-        <path d="M1160 410c50-14 120-16 170-8 40-6 96-2 120 10-70 12-200 12-290-2Z" />
-        <path d="M80 540c50-12 130-14 190-6 40-6 90-2 112 8-80 10-210 10-302-2Z" />
       </g>
     </svg>
   )
 }
 
-const CHISPAS = [
-  [430, 846],
-  [540, 870],
-  [600, 826],
-  [790, 862],
-  [900, 836],
-  [1040, 872],
-  [1190, 848],
-  [1320, 864],
-]
+/** Reflejos del sol en el agua: rayas más largas y claras bajo el sol y cerca del horizonte (fijas: mismo HTML en servidor y cliente). */
+const REFLEJOS = (() => {
+  let semilla = 11
+  const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647
+  const r: { x: number; y: number; w: number; h: number; o: number; c: string }[] = []
+  for (let k = 0; k < 20; k++) {
+    const y = HORIZONTE + 7 + k * (k + 6) * 0.55
+    const h = 2 + k * 0.22
+    const abre = 70 + k * 16 // la columna del reflejo se abre hacia abajo
+    for (let j = 0; j < 2; j++) {
+      const w = (SOL.r * 2 * (0.3 + azar() * 0.7) * (24 - k)) / 24
+      r.push({ x: SOL.x - w / 2 + (azar() - 0.5) * abre, y, w, h, o: 0.85 - k * 0.03, c: k < 7 ? 'fill-sunset-100' : 'fill-sunset-300' })
+    }
+    r.push({ x: azar() * 1600, y: y + 3, w: 30 + azar() * 90, h: h * 0.8, o: 0.2, c: 'fill-sunset-400' })
+  }
+  return r.map((e) => ({ ...e, x: Math.round(e.x), y: Math.round(e.y * 10) / 10, w: Math.round(e.w), h: Math.round(e.h * 10) / 10 }))
+})()
 
-/** Paisaje delante de la cinta: lomas en bruma y, en la cercana, una casa encendida, árboles y una cerca. */
-function Loma() {
+/** El mar, delante de la cinta (la cinta se hunde en el horizonte), en el azul noche del sitio. */
+function Mar() {
   return (
     <svg aria-hidden="true" {...LIENZO} className="pointer-events-none absolute inset-0 z-20 size-full">
       <defs>
-        <linearGradient id="at-bruma" x1="0" y1="0" x2="0" y2="1">
-          {stop('0', 'sunset-200', 0)}
-          {stop('.5', 'sunset-200', 0.45)}
-          {stop('1', 'sunset-200', 0)}
+        <linearGradient id="at-mar" x1="0" y1={HORIZONTE} x2="0" y2="900" gradientUnits="userSpaceOnUse">
+          {stop('0', 'night-700')}
+          {stop('1', 'night-800')}
         </linearGradient>
-        <linearGradient id="at-lejos" x1="0" y1="0" x2="0" y2="1">
-          {stop('0', 'sunset-hill-500')}
-          {stop('1', 'sunset-600')}
-        </linearGradient>
-        <linearGradient id="at-medio" x1="0" y1="0" x2="0" y2="1">
-          {stop('0', 'sunset-hill-600')}
-          {stop('1', 'sunset-hill-700')}
-        </linearGradient>
-        <linearGradient id="at-camino" x1="0" y1="0" x2="0" y2="1">
-          {stop('0', 'candle-500', 0.45)}
-          {stop('1', 'candle-500', 0.05)}
-        </linearGradient>
-        <radialGradient id="at-luz">
-          {stop('0', 'candle-200', 0.9)}
-          {stop('.35', 'candle-500', 0.35)}
-          {stop('1', 'candle-500', 0)}
-        </radialGradient>
       </defs>
-
-      {/* lomas lejanas en bruma rosa (tapan medio sol) */}
-      <path d="M0 672C160 646 320 660 500 650s340-34 520-10 340 28 580 6V900H0Z" fill="url(#at-lejos)" />
-      <rect x="0" y="610" width="1600" height="150" fill="url(#at-bruma)" />
-      <path d="M0 730c150-30 300-22 460-12s300-28 440-14 300 34 450 8 170-20 250-12V900H0Z" fill="url(#at-medio)" />
-
-      {/* luz cálida que sale de la casa */}
-      <ellipse cx="694" cy="772" rx="190" ry="86" fill="url(#at-luz)" opacity=".55" />
-
-      <g className="fill-sunset-hill-900">
-        <path d="M0 800C200 768 380 774 560 782s260-22 420-10 320 34 620 4V900H0Z" />
-        {/* árbol grande */}
-        <rect x="594" y="716" width="8" height="66" />
-        <circle cx="598" cy="700" r="32" />
-        <circle cx="574" cy="720" r="22" />
-        <circle cx="622" cy="718" r="24" />
-        {/* casa */}
-        <rect x="650" y="740" width="88" height="50" />
-        <path d="M636 744l58-46 58 46Z" />
-        <rect x="714" y="704" width="11" height="26" />
-        {/* arbolito */}
-        <rect x="793" y="738" width="6" height="44" />
-        <circle cx="796" cy="728" r="18" />
-        <circle cx="785" cy="742" r="13" />
-        <circle cx="808" cy="741" r="14" />
-        {/* cerca */}
-        {[0, 1, 2, 3, 4, 5].map((k) => (
-          <rect key={k} x={828 + k * 24} y={752 + k * 0.6} width="4" height="24" rx="1" />
-        ))}
-        <rect x="826" y="757" width="128" height="3" />
-        <rect x="826" y="766" width="128" height="3" />
-      </g>
-
-      {/* camino iluminado desde la puerta */}
-      <path d="M688 790c8 34-34 64-58 110h82c12-44 4-78-12-110Z" fill="url(#at-camino)" />
-      <rect x="688" y="764" width="13" height="26" rx="1.5" className="ventana fill-candle-500" />
-      <g className="ventana fill-candle-200">
-        <rect x="660" y="752" width="16" height="14" rx="1.5" />
-        <rect x="712" y="752" width="16" height="14" rx="1.5" />
-      </g>
-      <g className="humo fill-sunset-100">
-        <circle cx="719" cy="698" r="5" />
-        <circle cx="719" cy="698" r="5" />
-        <circle cx="719" cy="698" r="5" />
-      </g>
-      <g className="chispas" fill="url(#at-luz)">
-        {CHISPAS.map(([x, y], i) => (
-          <circle key={i} cx={x} cy={y} r="9" style={{ '--delay': `${-i * 0.9}s` } as CSSProperties} />
-        ))}
-      </g>
+      <rect y={HORIZONTE} width="1600" height={900 - HORIZONTE} fill="url(#at-mar)" />
+      <rect x={SOL.x - 210} y={HORIZONTE} width="420" height="3" rx="1.5" className="fill-sunset-50" opacity=".9" />
+      {REFLEJOS.map((e, i) => (
+        <rect key={i} x={e.x} y={e.y} width={e.w} height={e.h} rx={e.h / 2} className={e.c} opacity={e.o} />
+      ))}
     </svg>
   )
 }
@@ -393,11 +324,11 @@ export function Recorrido() {
   }, [])
 
   useEffect(() => {
-    // sobre las escenas claras (infantil, pareja) la barra de navegación se oscurece para conservar el
-    // contraste; se observa una línea a la altura de la barra, sin escuchar el scroll
+    // sobre lo claro (la llegada a infantil, infantil, pareja) la barra de navegación se oscurece para
+    // conservar el contraste; se observa una línea a la altura de la barra, sin escuchar el scroll
     const el = ref.current
     if (!el) return
-    const claros = el.querySelectorAll('[data-tramo="infantil"], [data-tramo="pareja"]')
+    const claros = document.querySelectorAll('[data-nav-claro], [data-tramo="infantil"], [data-tramo="pareja"]')
     const html = document.documentElement
     const encima = new Set<Element>()
     let io: IntersectionObserver | undefined
@@ -467,11 +398,31 @@ export function Recorrido() {
       </Tramo>
 
       <Tramo id="familiar" className="tramo-familiar">
-        {/* la cinta pasa entre el cielo y las lomas */}
+        {/* detrás de la cinta, el cielo y el sol; delante, el mar, las palmeras y el árbol de la marca en su loma */}
         <Cielo />
-        <Loma />
+        <Mar />
+        <img
+          src={palmeras}
+          alt=""
+          width={640}
+          height={1000}
+          loading="lazy"
+          decoding="async"
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 z-20 h-[58%] w-auto max-w-none -translate-x-[18%] landscape:h-full landscape:translate-x-0"
+        />
+        <img
+          src={arbol}
+          alt=""
+          width={581}
+          height={1000}
+          loading="lazy"
+          decoding="async"
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 bottom-0 z-20 h-[62%] w-auto max-w-none translate-x-[34%] landscape:h-full landscape:translate-x-0"
+        />
         <Aves />
-        <Tarjeta s={s('terapia-familiar')} tono="oscuro" arriba />
+        <Tarjeta s={s('terapia-familiar')} tono="claro" arriba />
       </Tramo>
 
       <Tramo id="final" className="tramo-final">

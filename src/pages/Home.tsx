@@ -91,8 +91,9 @@ function ParaQuien() {
   const ref = useRef<HTMLDivElement>(null)
   useScrollEffect(ref, zoom)
   return (
-    <section aria-labelledby="quien-titulo" className="bg-[linear-gradient(180deg,var(--color-night-800)_0%,var(--color-night-900)_30%,var(--color-night-950)_100%)]">
-      <div ref={ref} className="relative motion-safe:h-[240svh]">
+    <section aria-labelledby="quien-titulo">
+      {/* el degradado es solo del bloque del título: termina en night-950, donde empieza la transición */}
+      <div ref={ref} className="relative bg-[linear-gradient(180deg,var(--color-night-800)_0%,var(--color-night-900)_30%,var(--color-night-950)_100%)] motion-safe:h-[240svh]">
         <div className="sticky top-0 grid h-svh place-items-center overflow-clip px-5">
           <h2
             id="quien-titulo"
@@ -104,7 +105,10 @@ function ParaQuien() {
         </div>
       </div>
       {/* de la noche al blanco de la primera escena */}
-      <div aria-hidden="true" className="h-[60svh] bg-[linear-gradient(180deg,var(--color-night-950)_0%,var(--color-night-800)_35%,var(--color-moon-300)_75%,var(--color-kid-50)_100%)]" />
+      <div aria-hidden="true" className="hacia-infantil relative h-[70svh]">
+        {/* la mitad clara: encima, la barra de navegación se oscurece (Recorrido.tsx) */}
+        <div data-nav-claro className="absolute inset-x-0 bottom-0 h-1/2" />
+      </div>
       <Recorrido />
     </section>
   )
