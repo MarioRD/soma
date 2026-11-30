@@ -1,32 +1,51 @@
-# React + TypeScript + Vite
+# Soma · sitio web
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Sitio de Soma (psicología, psicoterapia con hipnosis ericksoniana y constelaciones familiares). Vite + React + TypeScript; cada ruta se prerenderiza a HTML.
 
-Currently, two official plugins are available:
+- `npm run dev`: servidor de desarrollo
+- `npm run build`: compila y prerenderiza todo en `dist/`
+- `npm run lint`: revisa el código
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## El recorrido del infinito (página de inicio)
 
-## React Compiler
+Hay un solo objeto 3D: una cinta ancha en forma de ∞. Con el scroll, la cámara vuela junto a ella, como un dron, y muestra un tramo a la vez en cinco escenas: infantil, adolescentes, individual, pareja y familiar. Al final se aleja y aparece el ∞ completo, de frente, con la terapia en línea debajo.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Escenas y contenido:** `src/components/sections/Recorrido.tsx`. El arreglo `ESCENAS` es la lista editable: orden, servicio, color de la tarjeta y lugar de la tarjeta en escritorio. Los textos salen de `src/content/servicios.ts`.
+- **Parte viva:** `src/components/effects/recorrido-vivo.ts`. Se descarga aparte y solo cuando el recorrido se acerca a la pantalla. Con `prefers-reduced-motion` no se carga: las escenas quedan quietas, una tras otra, con el ∞ completo al final.
+- **Escenario fijo:** mientras dura el recorrido, una pantalla queda fija. Cada escena equivale a 100dvh de scroll (600dvh en total), y ese scroll mueve la cámara en una sola toma continua.
+- **Transiciones:** los fondos se funden de una escena a otra y cada tarjeta entra con un fundido.
+- **Paradas:** al soltar el scroll, la cámara se asienta en la parada más cercana. Los puntos de la derecha llevan a cualquiera de ellas.
 
-## Expanding the Oxlint configuration
+### Cómo se construye la cinta
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+Es WebGL sin librerías y la geometría se genera por código, sin modelos externos:
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
+1. La curva es una lemniscata (`curva(t)`): x = A·cos t / (1 + sin² t) y z = A·sin t·cos t / (1 + sin² t). Además sube y baja un poco (`ALTO`) para que las dos vueltas se crucen en X sin tocarse.
+2. A lo largo de la curva se extruye una sección ancha con bordes redondos (`seccion()`, `geometriaCinta()`).
+3. La sección gira media vuelta en todo el recorrido (`GIRO = 0.5`, cinta de Möbius). Por eso en unos tramos se ve la cara y en otros el canto.
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+### Las 6 paradas de cámara
+
+Están en `recorrido-vivo.ts`: las paradas 1 a 5 en `PARADAS` y la 6 en `VISTA_FINAL`. Cada una tiene una versión para pantalla horizontal (`h`) y otra para vertical (`v`, celular, con la tarjeta abajo).
+
+Cada parada define:
+
+| Campo | Qué controla |
+| --- | --- |
+| `t` | Punto del ∞ que se muestra |
+| `angulo` | Posición de la cámara alrededor de la cinta, en grados (0 = a su derecha, 90 = encima, 180 = a su izquierda). Siempre de costado. |
+| `distancia` | Qué tan lejos está la cámara de la cinta |
+| `atras` | Cuánto se queda atrás o adelante, a lo largo de la cinta |
+| `mira` | Hacia qué punto de la cinta apunta |
+| `fov` | Apertura de la cámara |
+| `ex`, `ey` | Cuánto se corre la imagen para dejar sitio a la tarjeta |
+
+Entre parada y parada, cada valor sigue una curva suave por todas las paradas. Así la cámara viaja paralela a la cinta y desplazada a un costado, y nunca la atraviesa.
+
+### Ajustes rápidos
+
+- **Listón más ancho:** `ANCHO`, el medio ancho de la cinta.
+- **Cámara más cerca:** baja la `distancia` de la parada (o su `fov`).
+- **Suavizado del vuelo:** `SUAVIZADO`, en segundos. `ASENTAR_MS` es cuánto espera sin scroll antes de asentarse.
+- **Tamaño del ∞ completo:** `VISTA_FINAL.ancho`, la fracción del ancho de la pantalla (0.7).
+- **Fondos de cada escena:** clases `.fondo-*` en `src/index.css`.

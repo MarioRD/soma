@@ -1,37 +1,38 @@
 /**
  * Parte viva del recorrido del infinito (se carga aparte, solo cerca de la pantalla y sin reduced-motion):
- * - Paso entre escenas "a página completa": cada gesto (rueda, dedo o teclado) avanza exactamente una
- *   escena con una transición; fuera del recorrido el scroll es normal.
- * - Cinta ∞ en WebGL (sin librerías), fija en el espacio: la cámara viaja por ella y al final se aleja
- *   para mostrarla completa, en 3D, con cada escena marcada en su punto.
+ * - Escenario fijo de una pantalla: el scroll (100dvh por escena) mueve la cámara en una sola toma
+ *   continua, suavizada; los fondos se funden de una escena a otra y cada tarjeta entra con un fundido.
+ *   Al dejar de hacer scroll, la cámara se asienta en la parada más cercana. Puntos para saltar a cada una.
+ * - Cinta ∞ en WebGL (sin librerías), fija en el espacio: la cámara vuela junto a ella como un dron, de
+ *   cerca, y en la última parada se aleja para mostrarla completa, de frente.
  * - Juguetes 3D de goma (infantil), fuegos artificiales (adolescentes), nubes que se apartan (pareja).
- * Todo se pausa fuera de pantalla. Devuelve una función que lo detiene y limpia.
+ * Todo se pausa fuera de pantalla o cuando su escena no se ve. Devuelve una función que lo detiene y limpia.
  */
 import { getLenis } from '@/lib/lenis'
 
 type V3 = [number, number, number]
 
-/** Un juguete está agarrado: los gestos no cambian de escena. */
+/** Un juguete está agarrado: la cámara no se acomoda mientras tanto. */
 let arrastrando = false
 
 export function iniciar(raiz: HTMLElement) {
-  const tramos = [...raiz.querySelectorAll<HTMLElement>('[data-tramo]')]
   raiz.setAttribute('data-js-vivo', '')
-  const nav = paginas(raiz, tramos)
-  const paradas: (() => void)[] = [nav.parar]
+  const esc = escenario(raiz)
+  const paradas: (() => void)[] = [esc.parar]
   const canvas = raiz.querySelector<HTMLCanvasElement>('[data-cinta]')
   if (canvas) {
-    const p = cinta(raiz, canvas, nav.progreso)
+    const p = cinta(canvas, esc)
     if (p) {
       paradas.push(p)
-      raiz.setAttribute('data-js-cinta', '') // las etiquetas del final se colocan sobre la cinta
+      raiz.setAttribute('data-js-cinta', '') // con la cinta viva, el ∞ estático del final sobra
     }
   }
-  const fuegosCanvas = raiz.querySelector<HTMLCanvasElement>('[data-fuegos]')
+  const tramo = (id: string) => raiz.querySelector<HTMLElement>(`[data-tramo="${id}"]`)
+  const fuegosCanvas = tramo('adolescentes')?.querySelector<HTMLCanvasElement>('[data-fuegos]')
   if (fuegosCanvas) paradas.push(fuegos(fuegosCanvas))
-  const infantil = raiz.querySelector<HTMLElement>('[data-tramo="infantil"]')
+  const infantil = tramo('infantil')
   if (infantil) paradas.push(juguetes(raiz, infantil))
-  const pareja = raiz.querySelector<HTMLElement>('[data-tramo="pareja"]')
+  const pareja = tramo('pareja')
   if (pareja) paradas.push(nubes(pareja))
   return () => {
     paradas.forEach((p) => p())
@@ -41,13 +42,17 @@ export function iniciar(raiz: HTMLElement) {
   }
 }
 
-/** Ejecuta `cuadro` en cada frame mientras `el` esté visible. */
+/**
+ * Ejecuta `cuadro` en cada frame mientras `el` esté en pantalla y, si está dentro de una escena, mientras
+ * esa escena se vea (en el escenario fijo todas están en pantalla, una encima de otra).
+ */
 function mientrasVisible(el: Element, cuadro: (t: number) => void) {
+  const tramo = el.closest('[data-tramo]')
   let raf = 0
   let activo = false
   const loop = (t: number) => {
     raf = requestAnimationFrame(loop)
-    cuadro(t)
+    if (!tramo?.hasAttribute('data-oculta')) cuadro(t)
   }
   const io = new IntersectionObserver(([e]) => {
     if (e.isIntersecting && !activo) {
@@ -67,182 +72,241 @@ function mientrasVisible(el: Element, cuadro: (t: number) => void) {
 
 const suave = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
 const limitar = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
+const paso = (x: number) => {
+  const k = limitar(x, 0, 1)
+  return k * k * (3 - 2 * k)
+}
 
-/* ═════════════════════════ Paso entre escenas (página completa) ═════════════════════════ */
+/* ═════════════════════════ Escenario: scroll → cámara, fundidos, tarjetas y puntos ═════════════════════════ */
 
-function paginas(raiz: HTMLElement, tramos: HTMLElement[]) {
+/** Suavizado de la cámara (s): con el scroll quieto, recorre ~63 % de lo que le falta en este tiempo. */
+const SUAVIZADO = 0.32
+/** Sin scroll durante este tiempo (ms), la cámara se asienta en una parada. */
+const ASENTAR_MS = 170
+/** Si se avanzó más que esto (fracción de escena) al soltar, se sigue hasta la parada siguiente. */
+const UMBRAL = 0.03
+
+type Escenario = {
+  /** Progreso suavizado: 0 = primera parada … n-1 = la vista completa. */
+  progreso: () => number
+  /** Sin suavizar: negativo mientras el escenario llega, mayor que n-1 cuando se va. */
+  crudo: () => number
+  /** Se llama en cada frame, después de actualizar el progreso. */
+  cada: (f: (ps: number, t: number) => void) => void
+  parar: () => void
+}
+
+function escenario(raiz: HTMLElement): Escenario {
+  const etapa = raiz.querySelector<HTMLElement>('[data-escenario]') ?? raiz
+  const tramos = [...raiz.querySelectorAll<HTMLElement>('[data-tramo]')]
   const n = tramos.length
-  const html = document.documentElement
-  const tactil = matchMedia('(pointer: coarse)').matches
-  const DUR = 1.15
-  let animando = false
-  let esperarPausa = false
-  let ultimaRueda = 0
-  let ultimoY = scrollY
-  let dir = 0
+  const escenas = tramos.map((tramo) => {
+    // la tarjeta se anima en el <article> (el vidrio): con opacidad en un padre, su desenfoque no vería el fondo
+    const t = tramo.querySelector<HTMLElement>(':scope > [data-tarjeta]')
+    return {
+    tramo,
+    fondo: tramo.querySelector<HTMLElement>(':scope > [data-capa="fondo"]'),
+    frente: tramo.querySelector<HTMLElement>(':scope > [data-capa="frente"]'),
+    tarjeta: t?.querySelector<HTMLElement>('article') ?? t,
+    claro: tramo.hasAttribute('data-claro'),
+    antes: { f: -1, fr: -1, c: -1, y: NaN, oculta: false },
+    }
+  })
+  const puntos = [...raiz.querySelectorAll<HTMLElement>('[data-punto]')]
+  const alto = () => etapa.offsetHeight || innerHeight
+  const crudo = () => -raiz.getBoundingClientRect().top / alto()
+  const inicio = () => raiz.getBoundingClientRect().top + scrollY
+  let ps = limitar(crudo(), 0, n - 1)
+  const fijo = import.meta.env.DEV ? (window as unknown as { __ps?: number }) : null // para afinar: __ps = 2.5
 
-  // se mide cada vez: el contenido de arriba puede cambiar de alto
-  const inicio = (i: number) => raiz.getBoundingClientRect().top + scrollY + tramos[i].offsetTop
-  const progreso = () => {
-    const y = -raiz.getBoundingClientRect().top
-    let i = 0
-    while (i < n - 1 && tramos[i + 1].offsetTop <= y) i++
-    const alto = (i < n - 1 ? tramos[i + 1].offsetTop : tramos[i].offsetTop + tramos[i].offsetHeight) - tramos[i].offsetTop
-    return i + (y - tramos[i].offsetTop) / (alto || 1)
+  // fondo de la escena k: entra mientras la cámara vuela desde la anterior; el frente y la tarjeta,
+  // solo cerca de su parada
+  const opFondo = (k: number, p: number) => (k === 0 ? 1 : paso((p - (k - 0.85)) / 0.7))
+  const opFrente = (k: number, p: number) => paso(1 - (Math.abs(p - k) - 0.1) / 0.4)
+  const opTarjeta = (k: number, p: number) => paso(1 - (Math.abs(p - k) - 0.06) / 0.3)
+
+  let activa = -1
+  let navClara = false
+  const aplicar = () => {
+    const r = crudo()
+    const llegada = paso((r + 0.55) / 0.45) // la primera tarjeta entra mientras el escenario llega
+    let tope = 0
+    for (let k = 0; k < n; k++) if (opFondo(k, ps) > 0.999) tope = k
+    let arriba = 0
+    for (let k = 0; k < n; k++) {
+      const e = escenas[k]
+      const f = k < tope ? 0 : opFondo(k, ps) // debajo de un fondo opaco no hace falta pintar
+      const fr = opFrente(k, ps)
+      const c = opTarjeta(k, ps) * (k === 0 ? llegada : 1)
+      if (f >= 0.5) arriba = k
+      const a = e.antes
+      if (e.fondo && Math.abs(f - a.f) > 0.002) {
+        e.fondo.style.opacity = f >= 0.999 ? '' : f.toFixed(3)
+        e.fondo.style.visibility = f > 0.001 ? '' : 'hidden'
+        a.f = f
+      }
+      if (e.frente && Math.abs(fr - a.fr) > 0.002) {
+        e.frente.style.opacity = fr >= 0.999 ? '' : fr.toFixed(3)
+        e.frente.style.visibility = fr > 0.001 ? '' : 'hidden'
+        a.fr = fr
+      }
+      if (e.tarjeta) {
+        const y = Math.round((k - ps) * 70 * (1 - c * 0.5))
+        if (Math.abs(c - a.c) > 0.002 || y !== a.y) {
+          e.tarjeta.style.opacity = c >= 0.999 ? '' : c.toFixed(3)
+          e.tarjeta.style.transform = y ? `translate3d(0, ${y}px, 0)` : ''
+          e.tarjeta.style.pointerEvents = c > 0.5 ? '' : 'none'
+          a.c = c
+          a.y = y
+        }
+      }
+      // escena que no se ve: sus efectos se pausan (la tarjeta sigue en el orden del Tab)
+      const oculta = f <= 0.001 && fr <= 0.001 && c <= 0.001
+      if (oculta !== a.oculta) {
+        e.tramo.toggleAttribute('data-oculta', oculta)
+        a.oculta = oculta
+      }
+    }
+    const k = limitar(Math.round(ps), 0, n - 1)
+    if (k !== activa) {
+      activa = k
+      tramos.forEach((t, i) => t.toggleAttribute('data-activa', i === k))
+      puntos.forEach((p, i) => (i === k ? p.setAttribute('aria-current', 'step') : p.removeAttribute('aria-current')))
+    }
+    // la barra de navegación se oscurece sobre la escena clara que se ve (Recorrido.tsx)
+    const clara = escenas[arriba].claro
+    if (clara !== navClara || !raiz.dataset.navLista) {
+      navClara = clara
+      raiz.dataset.navLista = '1'
+      escenas.forEach((e, i) => e.tramo.toggleAttribute('data-nav-claro', e.claro && i === arriba))
+      raiz.dispatchEvent(new Event('recorrido:nav'))
+    }
   }
-  const alineado = (p: number) => Math.abs(p - Math.round(p)) < 0.01 && p > -0.01 && p < n - 1 + 0.01
-  const activar = (i: number | null) => tramos.forEach((t, j) => t.toggleAttribute('data-activa', j === i))
 
-  const ir = (destino: number, escena: number | null) => {
-    animando = true
-    esperarPausa = true
-    activar(escena)
-    if (tactil) html.style.overflow = 'hidden' // corta la inercia del dedo
-    let hecho = false
+  /* ── ir a una parada (puntos, foco, asentarse) ── */
+  let asentando = false
+  let tFin = 0
+  const irA = (k: number) => {
+    const destino = inicio() + limitar(k, 0, n - 1) * alto()
+    const dist = Math.abs(destino - scrollY) / alto()
+    if (dist < 0.002) return
+    const dur = limitar(0.55 + dist * 0.45, 0.6, 2.2)
+    asentando = true
     const fin = () => {
-      if (hecho) return
-      hecho = true
-      animando = false
-      if (tactil) html.style.overflow = ''
+      asentando = false
+      ultimo = performance.now()
     }
     const lenis = getLenis()
-    if (lenis) lenis.scrollTo(destino, { duration: DUR, easing: suave, lock: true, force: true, onComplete: fin })
-    else animarScroll(destino, DUR * 1000, fin)
-    setTimeout(fin, DUR * 1000 + 500)
-  }
-  const irEscena = (i: number) => {
-    i = limitar(i, 0, n - 1)
-    ir(inicio(i), i)
+    if (lenis) lenis.scrollTo(destino, { duration: dur, easing: suave, onComplete: fin })
+    else animarScroll(destino, dur * 1000, fin)
+    clearTimeout(tFin)
+    tFin = window.setTimeout(fin, dur * 1000 + 400)
   }
 
-  /** Destino de un gesto en dirección d (1 = bajar): escena, 'salir' (en los extremos) o null (scroll normal). */
-  const decidir = (d: number): number | 'salir' | null => {
-    const p = progreso()
-    if (p < -0.6 || p > n - 1 + 0.6) return null
-    if (alineado(p)) {
-      const k = Math.round(p)
-      if ((d > 0 && k === n - 1) || (d < 0 && k === 0)) return 'salir'
-      return k + d
-    }
-    if (p < 0) return d > 0 ? 0 : null
-    if (p > n - 1) return d < 0 ? n - 1 : null
-    return d > 0 ? Math.ceil(p) : Math.floor(p)
+  // cuándo se movió el scroll por última vez y hacia dónde (la rueda avisa antes de que Lenis mueva nada)
+  let ultimo = performance.now()
+  let dir = 0
+  let yAntes = scrollY
+  let tocando = false
+  const movio = (d: number) => {
+    if (d) dir = Math.sign(d)
+    ultimo = performance.now()
+  }
+  const onWheel = (e: WheelEvent) => movio(e.deltaY)
+  const onKey = (e: KeyboardEvent) => {
+    if (/^(ArrowDown|PageDown|End)$/.test(e.key) || (e.key === ' ' && !e.shiftKey)) movio(1)
+    else if (/^(ArrowUp|PageUp|Home)$/.test(e.key) || (e.key === ' ' && e.shiftKey)) movio(-1)
+  }
+  const onTouchStart = () => {
+    tocando = true
+  }
+  const onTouchEnd = () => {
+    tocando = false
+    ultimo = performance.now()
+  }
+  const onClick = (e: MouseEvent) => {
+    const p = (e.target as Element).closest<HTMLElement>('[data-punto]')
+    if (!p) return
+    e.preventDefault()
+    irA(Number(p.dataset.punto))
+  }
+  const onFocus = (e: FocusEvent) => {
+    // con el teclado: al enfocar el enlace de otra escena, la cámara vuela hasta ella
+    const k = tramos.indexOf((e.target as Element).closest<HTMLElement>('[data-tramo]') as HTMLElement)
+    if (k >= 0 && k !== activa) irA(k)
   }
 
-  const onWheel = (e: WheelEvent) => {
-    if (e.ctrlKey) return // zoom
-    const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY
-    const ahora = performance.now()
-    const pausa = ahora - ultimaRueda
-    ultimaRueda = ahora
-    const p = progreso()
-    if (!animando && (p < -0.6 || p > n - 1 + 0.6)) return
-    const frenar = () => {
-      if (e.cancelable) e.preventDefault()
-      e.stopPropagation() // Lenis no lo recibe
+  /**
+   * Al soltar el scroll a media escena, la cámara sigue hasta la parada hacia la que iba. Al llegar (o al
+   * volver desde abajo) cerca del escenario, entra a la primera (o a la última) parada; saliendo, nada.
+   */
+  const asentar = () => {
+    const y = scrollY
+    if (Math.abs(y - yAntes) > 0.5) {
+      movio(y - yAntes)
+      yAntes = y
     }
-    if (animando) return frenar()
-    if (Math.abs(dy) < 2) return
-    if (esperarPausa) {
-      if (pausa < 180) return frenar() // inercia del gesto anterior
-      esperarPausa = false
-    }
-    const destino = decidir(Math.sign(dy))
-    if (destino === null || destino === 'salir') return // la rueda sale con el scroll suave normal
-    frenar()
-    irEscena(destino)
-  }
-
-  let t0 = 0
-  let tDecidido = false
-  let tCaptura = false
-  let tHecho = false
-  const onTouchStart = (e: TouchEvent) => {
-    t0 = e.touches[0]?.clientY ?? 0
-    tDecidido = tCaptura = tHecho = false
-  }
-  const onTouchMove = (e: TouchEvent) => {
-    if (arrastrando || animando) {
-      if (e.cancelable) e.preventDefault()
+    if (asentando || tocando || arrastrando || performance.now() - ultimo < ASENTAR_MS) return
+    const r = crudo()
+    if (r < 0) {
+      if (r > -0.35 && dir > 0) irA(0)
       return
     }
-    const dy = t0 - (e.touches[0]?.clientY ?? t0)
-    if (!tDecidido) {
-      if (dy === 0) return
-      tDecidido = true
-      tCaptura = decidir(Math.sign(dy)) !== null
+    if (r > n - 1) {
+      if (r < n - 1 + 0.35 && dir < 0) irA(n - 1)
+      return
     }
-    if (!tCaptura) return
-    if (e.cancelable) e.preventDefault()
-    if (!tHecho && Math.abs(dy) > 40) {
-      tHecho = true
-      const destino = decidir(Math.sign(dy))
-      // al salir por abajo la vista final sigue activa: sus etiquetas se van con la página
-      if (destino === 'salir') ir(dy > 0 ? inicio(n - 1) + innerHeight * 0.8 : inicio(0) - innerHeight * 0.8, dy > 0 ? n - 1 : null)
-      else if (destino !== null) irEscena(destino)
-    }
+    const fr = r - Math.floor(r)
+    if (fr < 0.0015 || fr > 0.9985) return
+    irA(dir > 0 ? (fr > UMBRAL ? Math.ceil(r) : Math.floor(r)) : dir < 0 ? (fr < 1 - UMBRAL ? Math.floor(r) : Math.ceil(r)) : Math.round(r))
   }
 
-  const onKey = (e: KeyboardEvent) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return
-    if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable]')) return
-    const abajo = e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)
-    const arriba = e.key === 'ArrowUp' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey)
-    if (!abajo && !arriba) return
-    if (animando) return e.preventDefault()
-    const destino = decidir(abajo ? 1 : -1)
-    if (destino === null || destino === 'salir') return
-    e.preventDefault()
-    irEscena(destino)
+  const subs: ((ps: number, t: number) => void)[] = []
+  let tAntes = 0
+  const cuadro = (t: number) => {
+    const dt = Math.min(0.1, (t - (tAntes || t)) / 1000)
+    tAntes = t
+    const meta = fijo?.__ps ?? limitar(crudo(), 0, n - 1)
+    ps += (meta - ps) * (1 - Math.exp(-dt / SUAVIZADO))
+    if (Math.abs(meta - ps) < 1e-4) ps = meta
+    aplicar()
+    for (const f of subs) f(ps, t)
+    asentar()
   }
 
-  const onScroll = () => {
-    const y = scrollY
-    if (y !== ultimoY) dir = Math.sign(y - ultimoY)
-    ultimoY = y
-    if (animando) return
-    const p = progreso()
-    if (p > 0.02 && p < n - 1 - 0.02 && !alineado(p)) {
-      // quedó a media escena (inercia, barra de scroll, foco con Tab…): se acomoda en una
-      irEscena(dir > 0 ? Math.ceil(p) : dir < 0 ? Math.floor(p) : Math.round(p))
-    } else activar(alineado(p) ? Math.round(p) : p > n - 1 ? n - 1 : null)
-  }
-
-  let rs = 0
-  const onResize = () => {
-    clearTimeout(rs)
-    rs = window.setTimeout(() => {
-      if (animando) return
-      const p = progreso()
-      if (p < -0.05 || p > n - 1 + 0.05) return
-      const i = limitar(Math.round(p), 0, n - 1)
-      const lenis = getLenis()
-      if (lenis) lenis.scrollTo(inicio(i), { immediate: true, force: true })
-      else window.scrollTo(0, inicio(i))
-      activar(i)
-    }, 150)
-  }
-
-  addEventListener('wheel', onWheel, { passive: false, capture: true })
-  addEventListener('touchstart', onTouchStart, { passive: true })
-  addEventListener('touchmove', onTouchMove, { passive: false })
+  addEventListener('wheel', onWheel, { passive: true })
   addEventListener('keydown', onKey)
-  addEventListener('scroll', onScroll, { passive: true })
-  addEventListener('resize', onResize)
-  onScroll()
+  addEventListener('touchstart', onTouchStart, { passive: true })
+  addEventListener('touchend', onTouchEnd, { passive: true })
+  addEventListener('touchcancel', onTouchEnd, { passive: true })
+  raiz.addEventListener('click', onClick)
+  raiz.addEventListener('focusin', onFocus)
+  aplicar()
+  const parar = mientrasVisible(raiz, cuadro)
 
   return {
-    progreso,
+    progreso: () => ps,
+    crudo,
+    cada: (f) => subs.push(f),
     parar: () => {
-      removeEventListener('wheel', onWheel, { capture: true })
-      removeEventListener('touchstart', onTouchStart)
-      removeEventListener('touchmove', onTouchMove)
+      parar()
+      clearTimeout(tFin)
+      removeEventListener('wheel', onWheel)
       removeEventListener('keydown', onKey)
-      removeEventListener('scroll', onScroll)
-      removeEventListener('resize', onResize)
-      clearTimeout(rs)
-      html.style.overflow = ''
-      activar(null)
+      removeEventListener('touchstart', onTouchStart)
+      removeEventListener('touchend', onTouchEnd)
+      removeEventListener('touchcancel', onTouchEnd)
+      raiz.removeEventListener('click', onClick)
+      raiz.removeEventListener('focusin', onFocus)
+      delete raiz.dataset.navLista
+      for (const e of escenas) {
+        for (const el of [e.fondo, e.frente, e.tarjeta]) el?.removeAttribute('style')
+        e.tramo.removeAttribute('data-oculta')
+        e.tramo.removeAttribute('data-activa')
+        e.tramo.toggleAttribute('data-nav-claro', e.claro)
+      }
+      puntos.forEach((p) => p.removeAttribute('aria-current'))
+      raiz.dispatchEvent(new Event('recorrido:nav'))
     },
   }
 }
@@ -250,13 +314,13 @@ function paginas(raiz: HTMLElement, tramos: HTMLElement[]) {
 function animarScroll(destino: number, ms: number, fin: () => void) {
   const desde = scrollY
   const t0 = performance.now()
-  const paso = (t: number) => {
+  const avanzar = (t: number) => {
     const k = Math.min(1, (t - t0) / ms)
     window.scrollTo(0, desde + (destino - desde) * suave(k))
-    if (k < 1) requestAnimationFrame(paso)
+    if (k < 1) requestAnimationFrame(avanzar)
     else fin()
   }
-  requestAnimationFrame(paso)
+  requestAnimationFrame(avanzar)
 }
 
 /* ═════════════════════════ Álgebra mínima ═════════════════════════ */
@@ -331,16 +395,13 @@ function buffer(gl: WebGLRenderingContext, datos: Float32Array | Uint16Array, in
 
 /* ═════════════════════════ Cinta ∞ (WebGL) ═════════════════════════ */
 
-const A = 7 // medio ancho del ∞
-const ALTO = 2.4 // media separación vertical en el cruce: la cámara pasa entre las dos vueltas sin rozarlas
-const ANCHO = 1.15 // medio ancho de la cinta
+const A = 7 // medio ancho del ∞ (de punta a punta mide 2·A)
+const ALTO = 2.4 // media separación vertical en el cruce: las dos vueltas pasan una sobre otra sin tocarse
+/** Medio ancho de la cinta: súbelo para un listón más ancho (en las paradas llena más pantalla). */
+const ANCHO = 1.15
 const GROSOR = 0.16 // medio grosor: la cinta es un sólido con bordes redondos
 const GIRO = 0.5 // medias vueltas por recorrido: 0.5 = cinta de Möbius, infinita de verdad
-const T0 = 0.35 // primera escena
-const PASO = (Math.PI * 2) / 5 // cinco escenas = una vuelta completa al ∞
-// la cinta queda plana en la escena del centro: entre escenas la cámara se ladea poco (GIRO·PASO = 36°)
-// y al alejarse al final apenas tiene que enderezarse
-const FASE = T0 + 2 * PASO
+const FASE = 2.86 // dónde la cinta queda plana, cara arriba (en la primera parada); con el giro, en otros tramos se ve de canto
 
 function curva(t: number): V3 {
   const s = Math.sin(t)
@@ -438,34 +499,122 @@ void main(){
   gl_FragColor=vec4(clamp(col,0.,1.)*a,a);
 }`
 
-type Pose = { ojo: V3; obj: V3; arriba: V3; fov: number }
+/* ═════════════════════════ Cámara: un dron que vuela junto a la cinta ═════════════════════════ */
 
-/** Encuadre de la cámara montada: ojo y objetivo como [avance en t, ancho, altura sobre la cara]. */
-const TOMA = {
-  h: { ojo: [-0.45, 0.9, 1.4] as V3, obj: [0.55, 1.4, 0] as V3, fov: 0.95 },
-  v: { ojo: [-0.45, 0.9, 1.4] as V3, obj: [0.55, 1.4, 0] as V3, fov: 1.3 }, // celular: misma toma, más abierta
+type Parada = {
+  /** Punto del ∞ que se muestra (parámetro de la lemniscata, en radianes; pasar de 2π sigue de largo). */
+  t: number
+  /**
+   * Dónde está la cámara alrededor de la cinta, en grados: 0 = a su derecha (según su avance), 90 = encima,
+   * 180 = a su izquierda. Entre 10 y 60 (o 120 y 170): de costado, un poco arriba, mirándola en diagonal.
+   * Entre paradas puede pasar por arriba, pero lejos: nunca la atraviesa.
+   */
+  angulo: number
+  /** Distancia de la cámara al eje de la cinta (siempre mayor que ANCHO: va junto a ella, no sobre ella). */
+  distancia: number
+  /** Dónde va la cámara a lo largo de la cinta respecto al punto (− atrás, + adelante), en radianes. */
+  atras: number
+  /** Hacia qué punto de la cinta mira, a lo largo de ella (+ adelante), en radianes. */
+  mira: number
+  /** Apertura vertical (rad): menos es más cerca. */
+  fov: number
+  /** Corre la imagen en pantalla (−1…1 = media pantalla) para dejar sitio a la tarjeta. */
+  ex: number
+  ey: number
 }
-/** Vista final: ángulo alrededor del ∞, elevación, distancia, altura a la que mira y apertura. */
-const VISTA = {
-  h: { yaw: 0, elev: 0.9, d: 17, y: -0.4, fov: 0.82 },
-  // celular: el ∞ acostado en la parte de arriba; debajo va la lista de escenas
-  v: { yaw: 0, elev: 0.95, d: 27, y: -4, fov: 1.3 },
-}
-if (import.meta.env.DEV) Object.assign(window, { __toma: TOMA, __vista: VISTA }) // para afinar desde la consola
 
-/** Punto en el marco de la cinta: `d` más adelante en t, `b` a lo ancho y `h` sobre su cara. */
-function sobre(t: number, [d, b, h]: V3): V3 {
-  const { D, N } = marco(t + d)
-  return add(curva(t + d), add(mul(D, b), mul(N, h)))
+/**
+ * Paradas 1–5 de la cámara, una por escena y en orden (la 6 es VISTA_FINAL). Entre una y otra la cámara
+ * vuela en una sola toma por una trayectoria paralela a la cinta, desplazada a un costado.
+ * `h`: pantallas horizontales; `v`: verticales (celular), con la tarjeta abajo y la cinta arriba.
+ * Para acercar la cámara: baja `distancia` (o `fov`). Para un listón más ancho: sube ANCHO.
+ */
+const PARADAS: Record<'h' | 'v', Parada[]> = {
+  h: [
+    { t: 3.7, angulo: 120, distancia: 3.8, atras: -0.15, mira: 0.35, fov: 0.8, ex: -0.34, ey: 0.02 }, // 1 infantil: un tramo curvo, la cinta a la izquierda
+    { t: 4.712, angulo: 74, distancia: 8.2, atras: -0.06, mira: 0.15, fov: 0.98, ex: 0.1, ey: 0 }, // 2 adolescentes: el cruce en X, en diagonal desde arriba
+    { t: 6.2, angulo: 45, distancia: 5.8, atras: -0.04, mira: 0.15, fov: 0.85, ex: -0.05, ey: 0.32 }, // 3 individual: la curva amplia, arriba
+    { t: 7.1, angulo: 55, distancia: 4.2, atras: -0.2, mira: 0.45, fov: 0.8, ex: -0.34, ey: 0 }, // 4 pareja: el lazo derecho se curva hacia el centro
+    { t: 8.9, angulo: 40, distancia: 3.85, atras: -0.04, mira: 0.2, fov: 0.88, ex: 0.28, ey: 0 }, // 5 familiar: el otro lazo, saliendo en diagonal
+  ],
+  v: [
+    { t: 3.7, angulo: 124, distancia: 3.33, atras: 0.13, mira: -0.15, fov: 1.13, ex: 0, ey: 0.32 },
+    { t: 4.712, angulo: 74, distancia: 8.5, atras: 0.15, mira: -0.15, fov: 1.25, ex: 0, ey: 0.32 },
+    { t: 6.2, angulo: 35, distancia: 3.25, atras: 0, mira: 0.15, fov: 1.25, ex: 0, ey: 0.38 },
+    { t: 7.1, angulo: 48.9, distancia: 3.8, atras: -0.2, mira: 0.5, fov: 1.09, ex: 0, ey: 0.32 },
+    { t: 8.9, angulo: 55, distancia: 3.55, atras: -0.36, mira: -0.02, fov: 1.06, ex: 0, ey: 0.32 },
+  ],
 }
-const mezclar = (a: Pose, b: Pose, k: number): Pose => ({
-  ojo: mix(a.ojo, b.ojo, k),
-  obj: mix(a.obj, b.obj, k),
-  arriba: norm(mix(a.arriba, b.arriba, k)),
-  fov: a.fov + (b.fov - a.fov) * k,
-})
 
-function cinta(raiz: HTMLElement, canvas: HTMLCanvasElement, progreso: () => number) {
+/** Parada 6, la revelación: el ∞ completo, centrado y de frente (un poco desde arriba: se siente 3D). */
+const VISTA_FINAL = {
+  elev: 1.22, // ángulo sobre el plano del ∞ (π/2 = justo desde arriba)
+  ancho: 0.7, // fracción del ancho de la pantalla que ocupa el ∞
+  fov: { h: 0.72, v: 1.0 },
+  ey: { h: 0.24, v: 0.34 }, // el ∞ arriba; el título y el texto van debajo
+}
+
+/** Niebla (inicio y fin, en unidades del ∞) en los acercamientos: lo lejano se desvanece, solo se ven fragmentos. */
+const NIEBLA_CERCA: [number, number] = [14, 30]
+
+if (import.meta.env.DEV) Object.assign(window, { __paradas: PARADAS, __vistaFinal: VISTA_FINAL }) // afinar desde la consola
+
+/** Interpolación cúbica monótona por las paradas (Fritsch–Butland): vuelo continuo, sin pasarse de largo. */
+function cubica(v: number[], x: number) {
+  const n = v.length
+  if (n === 1) return v[0]
+  const i = limitar(Math.floor(x), 0, n - 2)
+  const u = limitar(x - i, 0, 1)
+  const d = (k: number) => v[k + 1] - v[k]
+  const m = (k: number) => {
+    if (k === 0) return d(0)
+    if (k === n - 1) return d(n - 2)
+    const a = d(k - 1)
+    const b = d(k)
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b)
+  }
+  const u2 = u * u
+  const u3 = u2 * u
+  return (2 * u3 - 3 * u2 + 1) * v[i] + (u3 - 2 * u2 + u) * m(i) + (-2 * u3 + 3 * u2) * v[i + 1] + (u3 - u2) * m(i + 1)
+}
+
+/** Costado horizontal de la cinta en t (a la derecha de su avance): el dron se desplaza hacia aquí. */
+function costado(t: number): V3 {
+  const T = tangente(t)
+  return norm(cross(norm([T[0], 0, T[2]]), ARRIBA))
+}
+
+type Toma = { ojo: V3; obj: V3; fov: number; ex: number; ey: number }
+
+/** Toma del dron en una parada (o entre dos, con los valores ya interpolados). */
+function dron(p: Parada): Toma {
+  const te = p.t + p.atras
+  const a = (p.angulo * Math.PI) / 180
+  const ojo = add(curva(te), mul(add(mul(costado(te), Math.cos(a)), mul(ARRIBA, Math.sin(a))), p.distancia))
+  return { ojo, obj: curva(p.t + p.mira), fov: p.fov, ex: p.ex, ey: p.ey }
+}
+
+/** Mezcla dos tomas alejándose en un solo movimiento: la distancia cambia en escala logarítmica. */
+function alejar(a: Toma, b: Toma, k: number): Toma {
+  const obj = mix(a.obj, b.obj, k)
+  const da = sub(a.ojo, a.obj)
+  const db = sub(b.ojo, b.obj)
+  const la = Math.hypot(...da)
+  const lb = Math.hypot(...db)
+  const dir = norm(mix(mul(da, 1 / la), mul(db, 1 / lb), k))
+  const dist = Math.exp(Math.log(la) + (Math.log(lb) - Math.log(la)) * k)
+  return { ojo: add(obj, mul(dir, dist)), obj, fov: a.fov + (b.fov - a.fov) * k, ex: a.ex + (b.ex - a.ex) * k, ey: a.ey + (b.ey - a.ey) * k }
+}
+
+/** Proyección en perspectiva con la imagen corrida (ex, ey) en pantalla. */
+function proyeccion(fov: number, asp: number, ex: number, ey: number) {
+  const p = perspectiva(fov, asp, 0.1, 160)
+  p[8] = -ex
+  p[9] = -ey
+  return p
+}
+
+function cinta(canvas: HTMLCanvasElement, esc: Escenario) {
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true })
   if (!gl) return null
   const prog = programa(gl, VS_CINTA, FS_CINTA)
@@ -492,20 +641,12 @@ function cinta(raiz: HTMLElement, canvas: HTMLCanvasElement, progreso: () => num
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
   gl.clearColor(0, 0, 0, 0)
 
-  const n = raiz.querySelectorAll('[data-tramo]').length // 6: cinco escenas + final
-  const ultimo = n - 1
-  const final = raiz.querySelector<HTMLElement>('[data-tramo="final"]')
-  // etiquetas (desktop) y números (celular): cada escena en su punto del ∞
-  const puntos = [...raiz.querySelectorAll<HTMLElement>('[data-etiqueta], [data-marca]')]
-  puntos.forEach((el) => el.style.setProperty('--i', el.dataset.etiqueta ?? el.dataset.marca ?? '0'))
   const movil = matchMedia('(pointer: coarse)').matches
   let asp = 1
-  let cw = 1
-  let ch = 1
   const medir = () => {
     const dpr = Math.min(devicePixelRatio || 1, movil ? 1.25 : 1.5)
-    cw = canvas.clientWidth
-    ch = canvas.clientHeight
+    const cw = canvas.clientWidth
+    const ch = canvas.clientHeight
     canvas.width = Math.round(cw * dpr)
     canvas.height = Math.round(ch * dpr)
     asp = cw / Math.max(1, ch)
@@ -526,64 +667,45 @@ function cinta(raiz: HTMLElement, canvas: HTMLCanvasElement, progreso: () => num
   }
   addEventListener('pointermove', onMove, { passive: true })
 
-  /**
-   * Cámara montada en la cinta, como en una montaña rusa: el ojo va sobre la cinta un poco atrás y mira
-   * a un punto de la cinta más adelante, los dos en el marco de la cinta (ancho y cara). Así sigue sus
-   * curvas y se ladea con el giro de Möbius: el ∞ está quieto y es la cámara la que lo recorre.
-   */
-  const montada = (t: number, vertical: boolean): Pose => {
-    const k = TOMA[vertical ? 'v' : 'h']
-    return { ojo: sobre(t, k.ojo), obj: sobre(t, k.obj), arriba: marco(t).N, fov: k.fov }
-  }
-  /** Vista completa del ∞, de tres cuartos, girando despacio; el cursor la inclina un poco. */
-  const vista = (tiempo: number, vertical: boolean): Pose => {
-    const k = VISTA[vertical ? 'v' : 'h']
-    const yaw = k.yaw + Math.sin(tiempo * 0.22) * 0.28 + sx * 0.25
-    const elev = k.elev + sy * 0.12
-    const ojo: V3 = [Math.sin(yaw) * Math.cos(elev) * k.d, Math.sin(elev) * k.d, Math.cos(yaw) * Math.cos(elev) * k.d]
-    return { ojo, obj: [0, k.y, 0], arriba: ARRIBA, fov: k.fov }
+  /** Vista completa: distancia justa para que el ∞ ocupe VISTA_FINAL.ancho de la pantalla. */
+  const vistaFinal = (vertical: boolean, tiempo: number): Toma => {
+    const fov = VISTA_FINAL.fov[vertical ? 'v' : 'h']
+    const d = (A + ANCHO * 0.6) / (VISTA_FINAL.ancho * Math.tan(fov / 2) * asp)
+    const yaw = Math.sin(tiempo * 0.2) * 0.08 + sx * 0.16
+    const elev = VISTA_FINAL.elev + sy * 0.06
+    const ojo: V3 = [Math.sin(yaw) * Math.cos(elev) * d, Math.sin(elev) * d, Math.cos(yaw) * Math.cos(elev) * d]
+    return { ojo, obj: [0, 0, 0], fov, ex: 0, ey: VISTA_FINAL.ey[vertical ? 'v' : 'h'] }
   }
 
-  let actual: Pose | null = null
-  const cuadro = (ms: number) => {
+  const ultimo = PARADAS.h.length // la parada de la vista completa (5)
+  const cuadro = (ps: number, ms: number) => {
     const tiempo = ms / 1000
     sx += (mx - sx) * 0.04
     sy += (my - sy) * 0.04
     const vertical = asp < 0.9
-    const p = progreso()
-    const e = suave(limitar(p - (ultimo - 1), 0, 1))
-    const t = T0 + Math.min(p, ultimo - 1) * PASO + Math.max(0, p - (ultimo - 1)) * PASO * 0.4
-    let meta = montada(t, vertical)
-    if (e > 0) meta = mezclar(meta, vista(tiempo, vertical), e)
-    actual = actual ? mezclar(actual, meta, 0.16) : meta
-    const vp = mul4(perspectiva(actual.fov, asp, 0.1, 90), mirar(actual.ojo, actual.obj, actual.arriba))
+    const ps5 = PARADAS[vertical ? 'v' : 'h']
+    // paradas 1–5: el dron, con cada valor interpolado por las paradas
+    const x = Math.min(ps, ultimo - 1)
+    const campo = (k: keyof Parada) => cubica(ps5.map((p) => p[k]), x)
+    let toma = dron({ t: campo('t'), angulo: campo('angulo'), distancia: campo('distancia'), atras: campo('atras'), mira: campo('mira'), fov: campo('fov'), ex: campo('ex'), ey: campo('ey') })
+    // parada 6: se aleja en un solo movimiento hasta ver el ∞ completo
+    const k = suave(limitar(ps - (ultimo - 1), 0, 1))
+    const fin = vistaFinal(vertical, tiempo)
+    if (k > 0) toma = alejar(toma, fin, k)
+    const vp = mul4(proyeccion(toma.fov, asp, toma.ex, toma.ey), mirar(toma.ojo, toma.obj, ARRIBA))
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.uniformMatrix4fv(uVP, false, new Float32Array(vp))
-    gl.uniform3fv(uCam, actual.ojo)
+    gl.uniform3fv(uCam, toma.ojo)
     gl.uniform1f(uT, tiempo)
-    gl.uniform2f(uNiebla, 22 + e * 26, 42 + e * 30)
+    const lejos = Math.hypot(...fin.ojo)
+    gl.uniform2f(uNiebla, NIEBLA_CERCA[0] + (lejos * 1.4 - NIEBLA_CERCA[0]) * k, NIEBLA_CERCA[1] + (lejos * 2.4 - NIEBLA_CERCA[1]) * k)
     // al llegar, el borde de arriba del lienzo aún está en pantalla: la cinta aparece desvanecida, sin corte
-    gl.uniform2f(uBorde, canvas.height, p < 0 ? Math.min(-p, 0.6) * canvas.height : 0)
+    const r = esc.crudo()
+    gl.uniform2f(uBorde, canvas.height, r < 0 ? Math.min(-r, 0.6) * canvas.height : 0)
     gl.drawElements(gl.TRIANGLES, g.idx.length, gl.UNSIGNED_SHORT, 0)
-
-    // vista final: cada escena en su punto del ∞
-    if (final && p > ultimo - 1.2) {
-      const rc = canvas.getBoundingClientRect()
-      const rf = final.getBoundingClientRect()
-      puntos.forEach((el) => {
-        const q = curva(T0 + Number(el.dataset.etiqueta ?? el.dataset.marca) * PASO)
-        const w = vp[3] * q[0] + vp[7] * q[1] + vp[11] * q[2] + vp[15]
-        if (w <= 0) return
-        const x = ((vp[0] * q[0] + vp[4] * q[1] + vp[8] * q[2] + vp[12]) / w) * 0.5 + 0.5
-        const y = 0.5 - ((vp[1] * q[0] + vp[5] * q[1] + vp[9] * q[2] + vp[13]) / w) * 0.5
-        el.style.setProperty('--x', `${(rc.left + x * cw - rf.left).toFixed(1)}px`)
-        el.style.setProperty('--y', `${(rc.top + y * ch - rf.top).toFixed(1)}px`)
-      })
-    }
   }
-  const parar = mientrasVisible(raiz, cuadro)
+  esc.cada(cuadro)
   return () => {
-    parar()
     ro.disconnect()
     removeEventListener('pointermove', onMove)
   }
@@ -796,12 +918,12 @@ function fuegos(canvas: HTMLCanvasElement) {
       // la chispa se estira en la dirección en que va, tanto como avanzó en este cuadro: estela continua
       const s = p.r * 4.5 * tam
       const v = Math.hypot(p.vx, p.vy)
-      const paso = v * dt
-      if (paso > 1) {
+      const avance = v * dt
+      if (avance > 1) {
         const cx = p.vx / v
         const sy = p.vy / v
         ctx.setTransform(dpr * cx, dpr * sy, -dpr * sy, dpr * cx, dpr * (p.x - p.vx * dt * 0.5), dpr * (p.y - p.vy * dt * 0.5))
-        ctx.drawImage(p.img, -(s + paso) / 2, -s / 2, s + paso, s)
+        ctx.drawImage(p.img, -(s + avance) / 2, -s / 2, s + avance, s)
       } else {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
         ctx.drawImage(p.img, p.x - s / 2, p.y - s / 2, s, s)
@@ -1050,8 +1172,9 @@ function juguetes(raiz: HTMLElement, tramo: HTMLElement) {
   // WebGL para los juguetes; sin él, los SVG hacen de cuerpos DOM
   const canvas = document.createElement('canvas')
   canvas.setAttribute('aria-hidden', 'true')
-  canvas.className = 'pointer-events-none absolute inset-0 z-20 size-full'
-  tramo.insertBefore(canvas, mascota ?? tramo.firstChild)
+  canvas.className = 'pointer-events-none absolute inset-0 size-full'
+  const capa = mascota?.parentElement ?? tramo.querySelector('[data-capa="frente"]') ?? tramo
+  capa.insertBefore(canvas, mascota ?? capa.firstChild)
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true })
   const progJ = gl && programa(gl, VS_JUGUETE, FS_JUGUETE)
   const progS = gl && programa(gl, VS_SOMBRA, FS_SOMBRA)

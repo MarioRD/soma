@@ -423,28 +423,82 @@
     var(--color-kid-50) 100%
   );
 }
-/* Cada escena es una pantalla completa e independiente (se pasa de una a otra con un gesto) */
-.tramo-infantil {
+/* Sin JS o con reduced-motion: las escenas una tras otra, cada una de una pantalla, quietas */
+.escenario > .tramo {
+  position: relative;
+  height: 100dvh;
+  overflow: clip;
+}
+.cinta-lienzo,
+.puntos { display: none; }
+
+/* Recorrido vivo: un escenario fijo de una pantalla y 100dvh de scroll por escena, que mueven la cámara.
+   Las escenas se superponen y recorrido-vivo.ts funde sus capas (opacidad y visibilidad). */
+.recorrido[data-js-vivo] { height: calc(var(--escenas, 6) * 100dvh); }
+.recorrido[data-js-vivo] .escenario {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: clip;
+}
+.recorrido[data-js-vivo] .escenario > .tramo {
+  position: absolute;
+  inset: 0;
+  height: auto;
+}
+/* solo la escena de la parada actual recibe el cursor (las de encima son transparentes) */
+.recorrido[data-js-vivo] .escenario > .tramo:not([data-activa]) { pointer-events: none; }
+.recorrido[data-js-vivo] .cinta-lienzo {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+}
+.recorrido[data-js-vivo] .puntos { display: flex; }
+
+/* Puntos de navegación: claros con borde oscuro, se leen sobre cualquier escena */
+.punto::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--color-starlight) 80%, transparent);
+  box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--color-night-900) 60%, transparent);
+  transition: scale 0.35s var(--ease-soft), background-color 0.35s var(--ease-soft);
+}
+.punto:hover::before { background: var(--color-starlight); }
+.punto[aria-current]::before {
+  background: var(--color-candle-200);
+  scale: 1.5;
+  box-shadow:
+    0 0 0 1.5px color-mix(in oklab, var(--color-night-900) 60%, transparent),
+    0 0 12px 2px color-mix(in oklab, var(--color-candle-500) 55%, transparent);
+}
+
+/* Fondos de las escenas (detrás de la cinta) */
+.fondo-infantil {
   background:
     radial-gradient(60% 50% at 30% 30%, var(--color-starlight), transparent 70%),
     linear-gradient(180deg, var(--color-kid-50) 0%, var(--color-kid-100) 100%);
 }
-.tramo-adolescentes {
+.fondo-adolescentes {
   background:
     radial-gradient(70% 55% at 35% 20%, color-mix(in oklab, var(--color-teen-500) 45%, transparent), transparent 75%),
     linear-gradient(180deg, var(--color-teen-700) 0%, var(--color-teen-900) 100%);
 }
-.tramo-individual {
+.fondo-individual {
   background:
     radial-gradient(55% 50% at 28% 32%, color-mix(in oklab, var(--color-calm-500) 55%, transparent), transparent 75%),
     linear-gradient(180deg, var(--color-calm-800) 0%, var(--color-calm-600) 100%);
 }
-.tramo-pareja {
+.fondo-pareja {
   background: linear-gradient(180deg, var(--color-sky-day-500) 0%, var(--color-sky-day-300) 100%);
 }
 /* El mismo atardecer que dibuja el SVG: respaldo y, de paso, Tailwind emite todas las variables del cielo
    (solo emite las que encuentra en CSS o en clases; los <stop> del SVG las piden por nombre) */
-.tramo-familiar {
+.fondo-familiar {
   background: linear-gradient(
     180deg,
     var(--color-sunset-700) 0%,
@@ -458,10 +512,11 @@
     var(--color-night-800) 100%
   );
 }
-.tramo-final {
+/* la revelación: noche verde azulada, oscura */
+.fondo-final {
   background:
-    radial-gradient(60% 45% at 50% 45%, color-mix(in oklab, var(--color-moon-700) 30%, transparent), transparent 75%),
-    linear-gradient(180deg, var(--color-night-900) 0%, var(--color-night-950) 100%);
+    radial-gradient(60% 45% at 50% 38%, color-mix(in oklab, var(--color-calm-500) 22%, transparent), transparent 75%),
+    linear-gradient(180deg, color-mix(in oklab, var(--color-calm-800) 55%, var(--color-night-900)) 0%, var(--color-night-950) 100%);
 }
 
 .cuerpo { touch-action: none; cursor: grab; user-select: none; will-change: transform; }
@@ -491,125 +546,11 @@
   to { transform: translate3d(140vw, -14%, 0); }
 }
 
-/* Con el recorrido vivo, la tarjeta de cada escena entra cuando la escena se activa */
-.recorrido[data-js-vivo] .tarjeta {
-  opacity: 0;
-  transform: translateY(1.5rem);
-  filter: blur(6px);
-  transition: opacity 0.6s var(--ease-soft), transform 0.8s var(--ease-soft), filter 0.6s var(--ease-soft);
-}
-.recorrido[data-js-vivo] .tramo[data-activa] .tarjeta {
-  opacity: 1;
-  transform: none;
-  filter: none;
-  transition-delay: 0.25s;
-}
 /* los juguetes SVG son el respaldo: con WebGL se dibujan en 3D */
 .recorrido[data-gl] .juguete { visibility: hidden; }
 
 /* Final: con la cinta 3D viva, el ∞ estático sobra */
 .recorrido[data-js-cinta] .infinito-estatico { display: none; }
-
-/* Final: cada escena marcada en su punto del ∞ (sin JS: una fila de enlaces) */
-.etiquetas .punto,
-.etiquetas .detalle,
-.marcas { display: none; }
-.recorrido[data-js-cinta] .etiquetas > li {
-  opacity: 0;
-  transition: opacity 0.6s var(--ease-soft);
-}
-.recorrido[data-js-cinta] .tramo[data-activa] .etiquetas > li {
-  opacity: 1;
-  transition-delay: calc(0.5s + var(--i, 0) * 0.12s);
-}
-
-/* Desktop: la etiqueta sobre su punto; al pasar el cursor o enfocar, la descripción debajo */
-@media (min-width: 40rem) {
-  .recorrido[data-js-cinta] .etiquetas {
-    inset: 0;
-    display: block;
-    padding: 0;
-    pointer-events: none;
-  }
-  .recorrido[data-js-cinta] .etiquetas > li {
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: grid;
-    justify-items: center;
-    gap: 0.45rem;
-    transform: translate3d(var(--x, -999px), var(--y, -999px), 0) translate(-50%, calc(-100% + 0.3rem));
-  }
-  .recorrido[data-js-cinta] .tramo[data-activa] .etiquetas > li { pointer-events: auto; }
-  .recorrido[data-js-cinta] .etiquetas .punto {
-    display: block;
-    width: 0.6rem;
-    height: 0.6rem;
-    border-radius: 50%;
-    background: var(--color-candle-200);
-    box-shadow: 0 0 14px 4px color-mix(in oklab, var(--color-candle-500) 60%, transparent);
-  }
-  .recorrido[data-js-cinta] .etiquetas .detalle {
-    position: absolute;
-    top: calc(100% + 0.7rem);
-    left: 50%;
-    display: block;
-    width: min(19rem, 80vw);
-    padding: 0.9rem 1.1rem;
-    border-radius: 1.1rem;
-    background: color-mix(in oklab, var(--color-night-950) 74%, transparent);
-    border: 1px solid color-mix(in oklab, var(--color-starlight) 16%, transparent);
-    backdrop-filter: blur(14px);
-    color: var(--color-moon-100);
-    font-size: 0.92rem;
-    line-height: 1.55;
-    text-align: left;
-    white-space: normal;
-    opacity: 0;
-    translate: -50% -0.4rem;
-    pointer-events: none;
-    transition: opacity 0.35s var(--ease-soft), translate 0.45s var(--ease-soft);
-  }
-  .recorrido[data-js-cinta] .etiquetas > li:is(:hover, :focus-within) { z-index: 1; }
-  .recorrido[data-js-cinta] .etiquetas > li:is(:hover, :focus-within) .detalle {
-    opacity: 1;
-    translate: -50% 0;
-  }
-}
-
-/* Celular: el número de cada escena sobre el ∞ y la lista debajo, sin encimarse */
-@media (max-width: 39.99rem) {
-  .recorrido[data-js-cinta] .etiquetas {
-    top: auto;
-    bottom: calc(max(2.5rem, env(safe-area-inset-bottom)) + 4.25rem);
-    display: grid;
-    justify-items: center;
-    gap: 0.5rem;
-  }
-  .recorrido[data-js-cinta] .marcas { display: block; }
-  .recorrido[data-js-cinta] .marcas > span {
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: grid;
-    place-items: center;
-    width: 1.6rem;
-    height: 1.6rem;
-    border-radius: 50%;
-    background: var(--color-candle-200);
-    color: var(--color-night-900);
-    font-size: 0.78rem;
-    font-weight: 700;
-    box-shadow: 0 0 16px 4px color-mix(in oklab, var(--color-candle-500) 55%, transparent);
-    transform: translate3d(var(--x, -999px), var(--y, -999px), 0) translate(-50%, -50%);
-    opacity: 0;
-    transition: opacity 0.6s var(--ease-soft);
-  }
-  .recorrido[data-js-cinta] .tramo[data-activa] .marcas > span {
-    opacity: 1;
-    transition-delay: calc(0.5s + var(--i, 0) * 0.12s);
-  }
-}
 
 @media (prefers-reduced-motion: no-preference) {
   .respira span { animation: respira 9s ease-in-out infinite; }
