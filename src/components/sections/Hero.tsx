@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, type CSSProperties } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Stars } from '@/components/effects/Stars'
 import { useDespierta } from '@/hooks/useDespierta'
 import { useScrollEffect } from '@/hooks/useScrollEffect'
@@ -53,7 +53,20 @@ function Niebla({ k, top, d, className = '' }: { k: number; top: string; d: stri
 export function Hero() {
   const ref = useRef<HTMLElement>(null)
   // la aurora WebGL llega con el primer gesto (o sola, más tarde): no compite con la carga; la de CSS cubre
-  const aurora = useDespierta()
+  const despierta = useDespierta()
+  // y solo con el hero en pantalla: si la persona ya bajó, no se enciende a media página
+  const [aurora, setAurora] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!despierta || !el) return
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return
+      setAurora(true)
+      io.disconnect()
+    })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [despierta])
   useScrollEffect(ref, parallax)
 
   return (

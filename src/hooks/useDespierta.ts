@@ -11,20 +11,22 @@ export function useDespierta(espera = 6000) {
   const [despierta, setDespierta] = useState(false)
   useEffect(() => {
     let idle = 0
+    const encender = () => setDespierta(true)
+    // tras el gesto, se espera a un momento libre: encender WebGL a media animación la entrecortaría
     const ya = () => {
       quitar()
-      setDespierta(true)
+      idle = window.requestIdleCallback ? window.requestIdleCallback(encender, { timeout: 1500 }) : (setTimeout(encender, 300) as unknown as number)
     }
     const quitar = () => {
       clearTimeout(t)
-      window.cancelIdleCallback?.(idle)
       GESTOS.forEach((g) => removeEventListener(g, ya))
     }
-    const t = setTimeout(() => {
-      idle = window.requestIdleCallback ? window.requestIdleCallback(ya, { timeout: 1000 }) : (setTimeout(ya, 0) as unknown as number)
-    }, espera)
+    const t = setTimeout(ya, espera)
     GESTOS.forEach((g) => addEventListener(g, ya, { passive: true, once: true }))
-    return quitar
+    return () => {
+      quitar()
+      window.cancelIdleCallback?.(idle)
+    }
   }, [espera])
   return despierta
 }
