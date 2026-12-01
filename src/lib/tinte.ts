@@ -1,6 +1,6 @@
 /**
  * Color de cada página interior, tomado de su escena en el recorrido del ∞ de la portada: así una página de
- * servicio se reconoce como la misma noche, con su propia luz. Lo usan el resplandor del horizonte y los
+ * servicio se reconoce como la misma noche, con su propia luz. Lo usan las tarjetas de servicio y los
  * destellos de las tarjetas (--tinte).
  */
 const TINTES: Record<string, string> = {

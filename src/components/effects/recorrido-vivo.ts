@@ -841,8 +841,9 @@ function cinta(canvas: HTMLCanvasElement, esc: Escenario) {
   let asp = 1
   // resolución adaptable: si los cuadros van lentos (GPU integrada, pantalla Retina), baja un escalón
   // en celular la cinta llena la pantalla de cerca: con menos de 2 se veía pixeleada (y no baja de ahí)
-  let tope = movil ? 3 : 1.5
-  const piso = movil ? Math.min(devicePixelRatio || 1, 2) : 0.75
+  // en computadora (horizontal) también nítida: hasta 2x y nunca menos de 1.5x (o la del monitor, si es menor)
+  let tope = movil ? 3 : 2
+  const piso = Math.min(devicePixelRatio || 1, movil ? 2 : 1.5)
   const medir = () => {
     const dpr = Math.min(devicePixelRatio || 1, tope)
     const cw = canvas.clientWidth

@@ -68,8 +68,8 @@ Entre parada y parada, cada valor sigue una curva suave por todas las paradas. A
 
 La misma noche de la portada, sin repetir sus escenas:
 
-- `Encabezado` (`src/components/sections/Encabezado.tsx`): migas, titular con el brillo y la entrada del hero, y al pie `Horizonte` (lomas en silueta con parallax, neblina y luciérnagas).
-- Cada página lleva la luz de su escena del ∞ (`src/lib/tinte.ts`): infantil azul cielo, adolescentes morado, pareja luz de luciérnaga, familiar verde agua. La usan el horizonte, las tarjetas de servicio y los destellos.
+- `Encabezado` (`src/components/sections/Encabezado.tsx`): migas, titular con el brillo y la entrada del hero.
+- Cada página lleva la luz de su escena del ∞ (`src/lib/tinte.ts`): infantil azul cielo, adolescentes morado, pareja luz de luciérnaga, familiar verde agua. La usan las tarjetas de servicio y los destellos.
 - Cielo fijo de azul noche a morado con aurora violeta (`NightSky`), títulos con `shine` y entrada `entra`, tarjetas que entran escalonadas, títulos pegados al bajar en las secciones largas y preguntas en las tarjetas de vidrio de la portada (`FaqList`).
 
 ## Rendimiento

@@ -1,6 +1,5 @@
 import type { CSSProperties } from 'react'
 import { Buscador } from '@/components/Buscador'
-import { Horizonte } from '@/components/effects/Horizonte'
 import { AgendarCta } from '@/components/sections/AgendarCta'
 import { Encabezado } from '@/components/sections/Encabezado'
 import { ButtonLink } from '@/components/ui/Button'
@@ -294,8 +293,7 @@ export function Privacidad({ route }: { route: Route }) {
 
 export function NotFound() {
   return (
-    <section className="relative isolate grid min-h-[86svh] place-items-center overflow-clip pt-32 pb-[clamp(9rem,20vw,16rem)]">
-      <Horizonte className="absolute inset-x-0 bottom-0 -z-10 h-[clamp(9rem,22vw,19rem)]" />
+    <section className="relative isolate grid min-h-[86svh] place-items-center overflow-clip pt-32 pb-16">
       <div className={`${CONTAINER} text-center`}>
         <h1 className="shine rise-titulo text-[clamp(2.5rem,5vw,4rem)] font-normal">Esta página no existe</h1>
         <p className="rise mx-auto mt-5 max-w-[40ch] text-lg text-moon-100">Quizá buscabas algo de esto</p>

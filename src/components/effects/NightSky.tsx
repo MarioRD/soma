@@ -6,7 +6,7 @@ const Aurora = lazy(() => import('./Aurora'))
 
 /**
  * Fondo fijo de las páginas interiores: el mismo cielo de azul noche a morado de la portada (de Lidia al árbol),
- * con estrellas y la aurora violeta (WebGL, en diferido). La luz cálida la pone el horizonte de cada página.
+ * con estrellas y la aurora violeta (WebGL, en diferido).
  * Sin JS o sin WebGL queda la aurora de CSS.
  */
 export function NightSky() {
