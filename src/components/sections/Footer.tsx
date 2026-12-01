@@ -1,4 +1,4 @@
-import firma from '@/assets/brand/web/firma.png'
+import firma from '@/assets/brand/web/firma.webp'
 import { byKind } from '@/content/servicios'
 import { DIRECCION, PSICOLOGA, SITE, whatsappUrl } from '@/lib/content'
 import { CONTAINER } from '@/lib/ui'

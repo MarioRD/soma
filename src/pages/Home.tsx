@@ -104,11 +104,8 @@ function ParaQuien() {
           </h2>
         </div>
       </div>
-      {/* de la noche al blanco de la primera escena */}
-      <div aria-hidden="true" className="hacia-infantil relative h-[70svh]">
-        {/* la mitad clara: encima, la barra de navegación se oscurece (Recorrido.tsx) */}
-        <div data-nav-claro className="absolute inset-x-0 bottom-0 h-1/2" />
-      </div>
+      {/* de la noche al azul cielo de la primera escena */}
+      <div aria-hidden="true" className="hacia-infantil h-[70svh]" />
       <Recorrido />
     </section>
   )

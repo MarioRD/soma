@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import firma from '@/assets/brand/web/firma-sm.png'
+import firma from '@/assets/brand/web/firma-sm.webp'
 import { LiquidGlass } from '@/components/effects/LiquidGlass'
 import { ButtonLink } from '@/components/ui/Button'
 import { HUB_PATH } from '@/lib/routes'

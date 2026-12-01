@@ -28,8 +28,8 @@ const RITMO = [
   { d: '6.4s', delay: '-3.1s' },
 ]
 
-function Capa({ g, className, style }: { g: number; className?: string; style?: CSSProperties }) {
-  const lista = STARS.filter((st) => st.g === g)
+function Capa({ g, n, className, style }: { g: number; n: number; className?: string; style?: CSSProperties }) {
+  const lista = STARS.slice(0, n).filter((st) => st.g === g)
   return (
     <svg aria-hidden="true" className={`absolute inset-0 size-full text-starlight ${className ?? ''}`} style={style} preserveAspectRatio="xMidYMid slice" viewBox="0 0 160 100">
       {lista.map((st, i) => (
@@ -48,13 +48,14 @@ function Capa({ g, className, style }: { g: number; className?: string; style?: 
 /**
  * La animación va sobre cada <svg> completo (opacidad en el compositor),
  * no sobre cada círculo: así el navegador no repinta el cielo en cada cuadro.
+ * `cantidad`: cuántas estrellas (las primeras de la misma lista); menos nodos en los fondos secundarios.
  */
-export function Stars() {
+export function Stars({ cantidad = STARS.length }: { cantidad?: number }) {
   return (
     <>
-      <Capa g={-1} />
+      <Capa g={-1} n={cantidad} />
       {RITMO.map((rt, g) => (
-        <Capa key={g} g={g} className="twinkle will-change-[opacity]" style={{ '--d': rt.d, '--delay': rt.delay } as CSSProperties} />
+        <Capa key={g} g={g} n={cantidad} className="twinkle will-change-[opacity]" style={{ '--d': rt.d, '--delay': rt.delay } as CSSProperties} />
       ))}
     </>
   )

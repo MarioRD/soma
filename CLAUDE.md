@@ -11,7 +11,7 @@ Landing de Soma (psicología, psicoterapia con hipnosis ericksoniana, constelaci
 ## Concepto visual
 Anochecer y atardeceres relajantes, auroras boreales, estrellas, parallax, glassmorphism / liquid glass (utilidad `glass`).
 Paleta: `night-*` (fondo), `moon-*` (índigo de la luna), `aurora-*` (verde-turquesa), `glacier-500`, `dusk-400` (cálido, poco uso), `starlight` (texto).
-Marca en `src/assets/brand/`: `soma-wordmark.png` (firma manuscrita), `soma-arbol.png` (árbol bajo la luna), `soma-poster.png` (referencia).
+Marca en `src/assets/brand/web/` (WebP y SVG): `firma.webp` / `firma-sm.webp` (firma manuscrita), `arbol-blanco.webp`, `mascota.webp`, `familiar-barranco.svg` (lo genera `scripts/barranco.py`). El árbol vectorizado está en `src/lib/arbol-marca.ts`. Los originales PNG (logo, firma, póster) se quitaron del proyecto; siguen en el historial de git (antes del commit que los borró).
 
 ## Sitio multipágina
 - Rutas en `src/lib/routes.ts`; contenido de cada página dedicada en `src/content/servicios.ts`; datos del negocio en `src/lib/content.ts`.

@@ -653,12 +653,14 @@ const PARADAS: Record<'h' | 'v', Parada[]> = {
   ],
 }
 
-/** Parada 6, la revelación: el ∞ completo, centrado y de frente (un poco desde arriba: se siente 3D). */
+/** Parada 6, la revelación: el ∞ completo y de frente (un poco desde arriba: se siente 3D). */
 const VISTA_FINAL = {
   elev: 1.22, // ángulo sobre el plano del ∞ (π/2 = justo desde arriba)
-  ancho: { h: 0.44, v: 0.7 }, // fracción del ancho de la pantalla que ocupa el ∞ (deja aire al texto de abajo)
+  ancho: { h: 0.42, v: 0.7 }, // fracción del ancho de la pantalla que ocupa el ∞ (deja aire al texto)
   fov: { h: 0.72, v: 1.0 },
-  ey: { h: 0.3, v: 0.42 }, // el ∞ arriba; el título y el texto van debajo
+  // dónde queda en pantalla (−1…1): en horizontal a la derecha (el texto va a la izquierda); en vertical, arriba
+  ex: { h: 0.4, v: 0 },
+  ey: { h: 0.02, v: 0.42 },
 }
 
 /** Niebla (inicio y fin, en unidades del ∞) en los acercamientos: lo lejano se desvanece, solo se ven fragmentos. */
@@ -781,7 +783,7 @@ function cinta(canvas: HTMLCanvasElement, esc: Escenario) {
     const yaw = Math.sin(tiempo * 0.2) * 0.08 + sx * 0.16
     const elev = VISTA_FINAL.elev + sy * 0.06
     const ojo: V3 = [Math.sin(yaw) * Math.cos(elev) * d, Math.sin(elev) * d, Math.cos(yaw) * Math.cos(elev) * d]
-    return { ojo, obj: [0, 0, 0], fov, ex: 0, ey: VISTA_FINAL.ey[vertical ? 'v' : 'h'] }
+    return { ojo, obj: [0, 0, 0], fov, ex: VISTA_FINAL.ex[vertical ? 'v' : 'h'], ey: VISTA_FINAL.ey[vertical ? 'v' : 'h'] }
   }
 
   const ultimo = PARADAS.h.length // la parada de la vista completa (5)
@@ -1362,7 +1364,7 @@ function juguetes(raiz: HTMLElement, tramo: HTMLElement) {
     W = nw
     H = nh
     if (conGL && gl) {
-      const dpr = Math.min(devicePixelRatio || 1, 2)
+      const dpr = Math.min(devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.5 : 2)
       canvas.width = Math.round(W * dpr)
       canvas.height = Math.round(H * dpr)
       gl.viewport(0, 0, canvas.width, canvas.height)
@@ -1620,7 +1622,7 @@ function luciernagas(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return () => {}
   const ligero = matchMedia('(pointer: coarse)').matches || innerWidth < 700
-  const dpr = Math.min(devicePixelRatio || 1, 1.5)
+  const dpr = 1 // luces suaves: no hace falta más resolución
   const brillos = [chispa('#f1f7a0', 0.3), chispa('#ffe7c2', 0.3), chispa('#d9f99d', 0.3)]
   let w = 1
   let h = 1
@@ -1642,7 +1644,7 @@ function luciernagas(canvas: HTMLCanvasElement) {
     vel: 0.018 + Math.random() * 0.02, // fracción del ancho por segundo
     fase: Math.random() * Math.PI * 2,
     ritmo: 0.5 + Math.random() * 0.7,
-    tam: 18 + Math.random() * 14,
+    tam: 7 + Math.random() * 6,
     brillo: brillos[Math.floor(Math.random() * brillos.length)],
     ex: 0,
     ey: 0,

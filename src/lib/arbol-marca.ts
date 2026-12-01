@@ -1,5 +1,5 @@
 /**
- * Árbol de la marca Soma, vectorizado (potrace) desde src/assets/brand/soma-arbol.png.
+ * Árbol de la marca Soma, vectorizado (potrace) desde el logo soma-arbol.png (original en el historial de git).
  * Caja 894 × 561 (mitad de la resolución del trazo), comandos relativos; usar con fill-rule="evenodd".
  * Solo se usa al prerenderizar: no viaja en el JS del navegador.
  */

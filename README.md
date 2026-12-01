@@ -8,7 +8,7 @@ Sitio de Soma (psicología, psicoterapia con hipnosis ericksoniana y constelacio
 
 ## El recorrido del infinito (página de inicio)
 
-Hay un solo objeto 3D: una cinta ancha en forma de ∞. Con el scroll, la cámara vuela junto a ella, como un dron, y muestra un tramo a la vez en cinco escenas: infantil, adolescentes, individual, pareja y familiar. Al final se aleja y aparece el ∞ completo, de frente, con la terapia en línea debajo.
+Hay un solo objeto 3D: una cinta ancha en forma de ∞. Con el scroll, la cámara vuela junto a ella, como un dron, y muestra un tramo a la vez en cinco escenas: infantil, adolescentes, individual, pareja y familiar. Al final se aleja y aparece el ∞ completo, de frente, con la terapia en línea a su izquierda (debajo en celular).
 
 - **Escenas y contenido:** `src/components/sections/Recorrido.tsx`. El arreglo `ESCENAS` es la lista editable: orden, servicio, color de la tarjeta y lugar de la tarjeta en escritorio. Los textos salen de `src/content/servicios.ts`.
 - **Parte viva:** `src/components/effects/recorrido-vivo.ts`. Se descarga aparte y solo cuando el recorrido se acerca a la pantalla. Con `prefers-reduced-motion` no se carga: las escenas quedan quietas, una tras otra, con el ∞ completo al final.
@@ -49,8 +49,9 @@ Entre parada y parada, cada valor sigue una curva suave por todas las paradas. A
 - **Vuelo entre paradas:** `DURACION` (segundos por gesto), `SUAVIZADO` (suavizado de la cámara) y `PAUSA_MS` (pausa que separa un gesto de la inercia del anterior).
 - **Tamaño del ∞ completo:** `VISTA_FINAL.ancho`, la fracción del ancho de la pantalla (0.44 en horizontal, 0.7 en vertical).
 - **Fondos de cada escena:** clases `.fondo-*` en `src/index.css`, todos en los azules del sitio:
-  - infantil: azul clarito, con los juguetes;
+  - infantil: azul cielo, con los juguetes;
   - adolescentes: azul oscuro, con fuegos artificiales;
   - individual: azul tenue con destellos que cambian de color despacio (`.destello`);
   - pareja: azul intenso con luciérnagas (`luciernagas()` en `recorrido-vivo.ts`);
-  - familiar: el cielo del logo, de azul a lavanda, con estrellas que titilan y el árbol de la marca.
+  - familiar: el cielo del logo, de azul a lavanda, con las estrellas del hero y el árbol de la marca sobre un barranco (lo genera `python scripts/barranco.py`).
+- **Tarjetas:** vidrio biselado (`.vidrio-biselado` en `src/index.css`).

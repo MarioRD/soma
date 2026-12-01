@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
-import arbolFamiliar from '@/assets/brand/web/familiar-arbol.svg'
+import barranco from '@/assets/brand/web/familiar-barranco.svg'
 import mascota from '@/assets/brand/web/mascota.webp'
 import { Stars } from '@/components/effects/Stars'
 import { bySlug, type Servicio } from '@/content/servicios'
@@ -15,27 +15,20 @@ import { to } from '@/lib/url'
  * juguetes, fuegos, luciérnagas) se carga aparte (recorrido-vivo.ts) al acercarse. Guía: README.md.
  */
 
-type Tono = 'claro' | 'oscuro'
 type Lugar = 'derecha' | 'centro' | 'abajo-derecha' | 'izquierda'
 
 /**
  * Las seis escenas, en orden (las paradas de cámara de recorrido-vivo.ts siguen este orden).
- * `lugar`: dónde va la tarjeta en escritorio; en celular siempre va abajo. `claro`: fondo claro (la barra
- * de navegación se oscurece encima).
+ * `lugar`: dónde va la tarjeta en escritorio; en celular siempre va abajo.
  */
-const ESCENAS: { id: string; slug: string; tono: Tono; lugar: Lugar; claro?: boolean }[] = [
-  { id: 'infantil', slug: 'terapia-infantil', tono: 'claro', lugar: 'derecha', claro: true },
-  { id: 'adolescentes', slug: 'terapia-adolescentes', tono: 'oscuro', lugar: 'centro' },
-  { id: 'individual', slug: 'terapia-individual', tono: 'oscuro', lugar: 'abajo-derecha' },
-  { id: 'pareja', slug: 'terapia-de-pareja', tono: 'oscuro', lugar: 'derecha' },
-  { id: 'familiar', slug: 'terapia-familiar', tono: 'claro', lugar: 'izquierda' },
-  { id: 'final', slug: 'terapia-en-linea', tono: 'oscuro', lugar: 'centro' },
+const ESCENAS: { id: string; slug: string; lugar: Lugar }[] = [
+  { id: 'infantil', slug: 'terapia-infantil', lugar: 'derecha' },
+  { id: 'adolescentes', slug: 'terapia-adolescentes', lugar: 'centro' },
+  { id: 'individual', slug: 'terapia-individual', lugar: 'abajo-derecha' },
+  { id: 'pareja', slug: 'terapia-de-pareja', lugar: 'derecha' },
+  { id: 'familiar', slug: 'terapia-familiar', lugar: 'izquierda' },
+  { id: 'final', slug: 'terapia-en-linea', lugar: 'centro' },
 ]
-
-const TARJETA: Record<Tono, string> = {
-  claro: 'bg-starlight/60 text-night-900 ring-1 ring-starlight/70 shadow-[0_20px_60px_-30px_var(--color-night-900)]',
-  oscuro: 'bg-night-950/35 text-starlight ring-1 ring-starlight/20 shadow-[0_20px_60px_-30px_var(--color-night-950)]',
-}
 
 // En celular la tarjeta va abajo, sin tapar todo el listón; en escritorio, donde la escena deja sitio
 const LUGAR: Record<Lugar, string> = {
@@ -45,19 +38,18 @@ const LUGAR: Record<Lugar, string> = {
   izquierda: 'sm:top-1/2 sm:left-[7%] sm:bottom-auto sm:translate-x-0 sm:-translate-y-1/2',
 }
 
-function Tarjeta({ s, tono, lugar }: { s: Servicio; tono: Tono; lugar: Lugar }) {
-  const claro = tono === 'claro'
+function Tarjeta({ s, lugar }: { s: Servicio; lugar: Lugar }) {
   return (
     <div
       data-tarjeta
       className={`absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-20 w-[min(26rem,calc(100%-2.5rem))] -translate-x-1/2 ${LUGAR[lugar]}`}
     >
-      <article className={`rounded-[1.75rem] p-6 backdrop-blur-xl sm:p-8 ${TARJETA[tono]}`}>
+      <article className="vidrio-biselado rounded-[1.75rem] p-6 text-starlight sm:p-8">
         <h3 className="text-[clamp(1.6rem,2.6vw,2.1rem)] leading-tight font-normal">{s.titulo}</h3>
-        <p className={`mt-4 text-[1.02rem] leading-relaxed ${claro ? 'text-night-800' : 'text-moon-100'}`}>{s.lead}</p>
+        <p className="mt-4 text-[1.02rem] leading-relaxed text-starlight/90">{s.lead}</p>
         <a
           href={to(`/${s.slug}/`)}
-          className={`mt-5 inline-flex min-h-11 items-center gap-2 font-semibold underline decoration-1 underline-offset-4 ${claro ? 'text-moon-700 hover:text-night-900' : 'text-candle-200 hover:text-starlight'}`}
+          className={`mt-5 inline-flex min-h-11 items-center gap-2 font-semibold underline decoration-1 underline-offset-4 text-candle-200 hover:text-starlight`}
         >
           Leer más<span className="sr-only"> sobre {s.titulo.toLowerCase()}</span>
         </a>
@@ -194,9 +186,9 @@ const DESTELLOS = [
 
 function Destellos() {
   return (
-    <div aria-hidden="true" className="destellos absolute inset-0 overflow-hidden">
+    <div aria-hidden="true" className="aura absolute inset-0 overflow-hidden">
       {DESTELLOS.map((d, i) => (
-        <div key={i} className={`destello absolute ${d.clase}`} style={{ '--retraso': `${d.retraso}s` } as CSSProperties}>
+        <div key={i} className={`aura-luz absolute ${d.clase}`} style={{ '--retraso': `${d.retraso}s` } as CSSProperties}>
           <span />
           <span />
           <span />
@@ -228,39 +220,6 @@ function Luciernagas() {
   )
 }
 
-/* ───────────── Familiar: cielo del logo con estrellas que titilan ───────────── */
-
-// como en el logo: puntos cuadrados, sueltos o en grupitos de dos y tres
-const ESTRELLAS = (() => {
-  const a = azar(23)
-  return Array.from({ length: 120 }, () => {
-    const n = a() < 0.45 ? 1 : a() < 0.6 ? 2 : 3
-    const t = a() < 0.3 ? 4 : 3
-    const extra = Array.from({ length: n - 1 }, (_, k) => `${(k + 1) * (t + 2) * (a() < 0.5 ? 1 : -1)}px ${(k + 1) * (t + 1)}px 0 0 currentColor`)
-    return {
-      x: r1(a() * 100),
-      y: r1(a() * 92),
-      t,
-      sombra: extra.join(','),
-      dur: r1(2.4 + a() * 4),
-      ret: r1(-a() * 6),
-    }
-  })
-})()
-
-function Estrellas() {
-  return (
-    <div aria-hidden="true" className="titilan absolute inset-0 text-starlight">
-      {ESTRELLAS.map((e, i) => (
-        <i
-          key={i}
-          style={{ left: `${e.x}%`, top: `${e.y}%`, width: e.t, height: e.t, boxShadow: e.sombra || undefined, '--dur': `${e.dur}s`, '--ret': `${e.ret}s` } as CSSProperties}
-        />
-      ))}
-    </div>
-  )
-}
-
 // Ojo: el color debe usarse también en CSS o en una clase; Tailwind solo emite las variables que encuentra
 const stop = (offset: string, color: string, opacity = 1) => <stop offset={offset} style={{ stopColor: `var(--color-${color})`, stopOpacity: opacity }} />
 
@@ -280,7 +239,7 @@ const LEMNISCATA = (() => {
 
 function InfinitoEstatico() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 400 200" className="infinito-estatico absolute top-[31%] left-1/2 w-[min(30rem,60vw)] -translate-1/2">
+    <svg aria-hidden="true" viewBox="0 0 400 200" className="infinito-estatico absolute top-[28%] left-1/2 w-[min(30rem,78vw)] -translate-1/2 sm:top-1/2 sm:left-[68%] sm:w-[min(32rem,42vw)]">
       <defs>
         <linearGradient id="inf-nacar" x1="0" y1="0" x2="1" y2="0">
           {stop('0', 'moon-300')}
@@ -298,7 +257,7 @@ function InfinitoEstatico() {
 /* ───────────── Recorrido ───────────── */
 
 const s = (slug: string) => bySlug(slug)!
-const tarjeta = (i: number) => <Tarjeta s={s(ESCENAS[i].slug)} tono={ESCENAS[i].tono} lugar={ESCENAS[i].lugar} />
+const tarjeta = (i: number) => <Tarjeta s={s(ESCENAS[i].slug)} lugar={ESCENAS[i].lugar} />
 
 export function Recorrido() {
   const ref = useRef<HTMLDivElement>(null)
@@ -375,7 +334,6 @@ export function Recorrido() {
 
         <Tramo
           id="infantil"
-          claro
           fondo={null}
           frente={
             <>
@@ -405,18 +363,18 @@ export function Recorrido() {
 
         <Tramo
           id="familiar"
-          fondo={<Estrellas />}
+          fondo={<Stars cantidad={100} />}
           frente={
-            // el árbol de la marca sobre su loma, como en el logo
+            // el árbol de la marca sobre su barranco, como en el logo
             <img
-              src={arbolFamiliar}
+              src={barranco}
               alt=""
-              width={581}
+              width={600}
               height={1000}
               loading="lazy"
               decoding="async"
               aria-hidden="true"
-              className="pointer-events-none absolute right-0 bottom-0 h-[58%] w-auto max-w-none translate-x-[30%] landscape:h-full landscape:translate-x-0"
+              className="pointer-events-none absolute right-0 bottom-0 h-[70%] w-auto max-w-none sm:h-full"
             />
           }
         >
@@ -427,18 +385,21 @@ export function Recorrido() {
           id="final"
           fondo={
             <>
-              <Stars />
+              <Stars cantidad={100} />
               <InfinitoEstatico />
             </>
           }
         >
-          {/* la revelación: el ∞ completo arriba y, debajo, la terapia en línea (sin tarjeta encima del símbolo) */}
-          <div data-tarjeta className="texto-final absolute inset-x-0 bottom-[max(2.5rem,8svh)] z-20 mx-auto grid max-w-[40rem] justify-items-center px-6 text-center">
-            <h3 className="text-[clamp(1.8rem,3.2vw,2.6rem)] leading-tight font-normal text-balance text-starlight">{final.titulo}</h3>
-            <p className="mt-4 max-w-[34rem] text-[clamp(1.02rem,1.3vw,1.12rem)] leading-relaxed text-pretty text-starlight/90">{final.lead}</p>
+          {/* la revelación: el ∞ completo y, a su lado (debajo en celular), la terapia en línea, sin tarjeta encima del símbolo */}
+          <div
+            data-tarjeta
+            className="texto-final absolute inset-x-0 bottom-[max(2rem,6svh)] z-20 grid max-w-[36rem] justify-items-start px-6 text-left sm:top-1/2 sm:bottom-auto sm:left-[7%] sm:-translate-y-1/2 sm:px-0"
+          >
+            <h3 className="shine text-[clamp(2.3rem,4.6vw,3.9rem)] leading-[1.05] font-normal tracking-[-0.015em] text-balance">{final.titulo}</h3>
+            <p className="mt-5 max-w-[32rem] text-[clamp(1.05rem,1.35vw,1.18rem)] leading-relaxed text-pretty text-starlight/90">{final.lead}</p>
             <a
               href={to(`/${final.slug}/`)}
-              className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold text-candle-200 underline decoration-1 underline-offset-4 hover:text-starlight"
+              className="mt-5 inline-flex min-h-11 items-center gap-2 font-semibold text-candle-200 underline decoration-1 underline-offset-4 hover:text-starlight"
             >
               Leer más<span className="sr-only"> sobre la terapia psicológica en línea</span>
             </a>

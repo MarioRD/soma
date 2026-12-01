@@ -1,4 +1,4 @@
-import arbolBlanco from '@/assets/brand/web/arbol-blanco.png'
+import arbolBlanco from '@/assets/brand/web/arbol-blanco.webp'
 import { SITE } from '@/lib/content'
 import { CONTAINER } from '@/lib/ui'
 
