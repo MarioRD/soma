@@ -48,4 +48,9 @@ Entre parada y parada, cada valor sigue una curva suave por todas las paradas. A
 - **Cámara más cerca:** baja la `distancia` de la parada (o su `fov`).
 - **Vuelo entre paradas:** `DURACION` (segundos por gesto), `SUAVIZADO` (suavizado de la cámara) y `PAUSA_MS` (pausa que separa un gesto de la inercia del anterior).
 - **Tamaño del ∞ completo:** `VISTA_FINAL.ancho`, la fracción del ancho de la pantalla (0.44 en horizontal, 0.7 en vertical).
-- **Fondos de cada escena:** clases `.fondo-*` en `src/index.css`. El atardecer (familiar) son SVG que genera `python scripts/atardecer.py src/assets/brand/web`.
+- **Fondos de cada escena:** clases `.fondo-*` en `src/index.css`, todos en los azules del sitio:
+  - infantil: azul clarito, con los juguetes;
+  - adolescentes: azul oscuro, con fuegos artificiales;
+  - individual: azul tenue con destellos que cambian de color despacio (`.destello`);
+  - pareja: azul intenso con luciérnagas (`luciernagas()` en `recorrido-vivo.ts`);
+  - familiar: el cielo del logo, de azul a lavanda, con estrellas que titilan y el árbol de la marca.

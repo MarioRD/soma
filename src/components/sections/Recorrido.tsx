@@ -1,10 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
-import cieloAtardecer from '@/assets/brand/web/atardecer-cielo.svg'
-import palmasDer from '@/assets/brand/web/atardecer-der.svg'
-import palmasIzq from '@/assets/brand/web/atardecer-izq.svg'
-import marAtardecer from '@/assets/brand/web/atardecer-mar.svg'
+import arbolFamiliar from '@/assets/brand/web/familiar-arbol.svg'
 import mascota from '@/assets/brand/web/mascota.webp'
-import nube from '@/assets/brand/web/nube.webp'
 import { Stars } from '@/components/effects/Stars'
 import { bySlug, type Servicio } from '@/content/servicios'
 import { to } from '@/lib/url'
@@ -16,7 +12,7 @@ import { to } from '@/lib/url'
  *
  * Todo el contenido es HTML normal y prerenderizado. Sin JS o con reduced-motion las seis escenas quedan
  * quietas, una tras otra, con el ∞ completo al final. La parte viva (escenario fijo, cámara, cinta WebGL,
- * juguetes, fuegos, nubes) se carga aparte (recorrido-vivo.ts) al acercarse. Guía: README.md.
+ * juguetes, fuegos, luciérnagas) se carga aparte (recorrido-vivo.ts) al acercarse. Guía: README.md.
  */
 
 type Tono = 'claro' | 'oscuro'
@@ -31,7 +27,7 @@ const ESCENAS: { id: string; slug: string; tono: Tono; lugar: Lugar; claro?: boo
   { id: 'infantil', slug: 'terapia-infantil', tono: 'claro', lugar: 'derecha', claro: true },
   { id: 'adolescentes', slug: 'terapia-adolescentes', tono: 'oscuro', lugar: 'centro' },
   { id: 'individual', slug: 'terapia-individual', tono: 'oscuro', lugar: 'abajo-derecha' },
-  { id: 'pareja', slug: 'terapia-de-pareja', tono: 'claro', lugar: 'derecha', claro: true },
+  { id: 'pareja', slug: 'terapia-de-pareja', tono: 'oscuro', lugar: 'derecha' },
   { id: 'familiar', slug: 'terapia-familiar', tono: 'claro', lugar: 'izquierda' },
   { id: 'final', slug: 'terapia-en-linea', tono: 'oscuro', lugar: 'centro' },
 ]
@@ -179,63 +175,94 @@ function Juguete({ forma, left, top, size }: (typeof JUGUETES)[number]) {
 /* ───────────── Familiar: atardecer en el mar ───────────── */
 
 // Una familia de gaviotas (dos grandes y dos pequeñas) que cruza el cielo despacio
-const AVES = [
-  { x: 14, y: 14, s: 1, d: '1.05s' },
-  { x: 44, y: 4, s: 0.9, d: '1.15s' },
-  { x: 66, y: 22, s: 0.6, d: '0.8s' },
-  { x: 86, y: 12, s: 0.55, d: '0.74s' },
+/** Azar determinista: el mismo HTML en el servidor y en el cliente. */
+function azar(semilla: number) {
+  let x = semilla
+  return () => (x = (x * 16807) % 2147483647) / 2147483647
+}
+const r1 = (n: number) => Math.round(n * 10) / 10
+
+/* ───────────── Individual: destellos que cambian de color despacio ───────────── */
+
+// cada destello son cuatro capas de color que se funden una en otra (solo opacidad: barato y suave);
+// van delante de la cinta, translúcidos, para que su luz también la bañe
+const DESTELLOS = [
+  { clase: '-top-[10%] -left-[8%] size-[min(48rem,110vw)]', retraso: 0 },
+  { clase: 'top-[30%] -right-[10%] size-[min(44rem,100vw)]', retraso: -11 },
+  { clase: '-bottom-[18%] left-[22%] size-[min(40rem,95vw)]', retraso: -23 },
 ]
 
-function Aves() {
+function Destellos() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 110 40" className="aves pointer-events-none absolute top-[17%] left-0 w-[min(15rem,42vw)] text-sunset-950/90">
-      {AVES.map((a, i) => (
-        <g key={i} transform={`translate(${a.x} ${a.y}) scale(${a.s})`} fill="currentColor">
-          <g className="ala" style={{ '--d': a.d } as CSSProperties}>
-            <path d="M0 1C-4-4-9-7-16-6-10-4-5-1-1 3Z" />
-            <path d="M0 1C4-4 9-7 16-6 10-4 5-1 1 3Z" />
-          </g>
-          <ellipse cx="0" cy="2" rx="1.8" ry="1.2" />
-        </g>
+    <div aria-hidden="true" className="destellos absolute inset-0 overflow-hidden">
+      {DESTELLOS.map((d, i) => (
+        <div key={i} className={`destello absolute ${d.clase}`} style={{ '--retraso': `${d.retraso}s` } as CSSProperties}>
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
       ))}
-    </svg>
+    </div>
+  )
+}
+
+/* ───────────── Pareja: luciérnagas ───────────── */
+
+// sin JS (o sin movimiento) quedan quietas; con la parte viva vuelan en un lienzo (recorrido-vivo.ts)
+const LUCIERNAGAS = (() => {
+  const a = azar(7)
+  return Array.from({ length: 16 }, () => ({ x: r1(6 + a() * 88), y: r1(10 + a() * 80), s: r1(0.6 + a() * 0.7) }))
+})()
+
+function Luciernagas() {
+  return (
+    <>
+      <div aria-hidden="true" className="luciernagas-quietas absolute inset-0">
+        {LUCIERNAGAS.map((l, i) => (
+          <span key={i} style={{ left: `${l.x}%`, top: `${l.y}%`, scale: l.s }} />
+        ))}
+      </div>
+      <canvas data-luciernagas aria-hidden="true" className="absolute inset-0 size-full" />
+    </>
+  )
+}
+
+/* ───────────── Familiar: cielo del logo con estrellas que titilan ───────────── */
+
+// como en el logo: puntos cuadrados, sueltos o en grupitos de dos y tres
+const ESTRELLAS = (() => {
+  const a = azar(23)
+  return Array.from({ length: 120 }, () => {
+    const n = a() < 0.45 ? 1 : a() < 0.6 ? 2 : 3
+    const t = a() < 0.3 ? 4 : 3
+    const extra = Array.from({ length: n - 1 }, (_, k) => `${(k + 1) * (t + 2) * (a() < 0.5 ? 1 : -1)}px ${(k + 1) * (t + 1)}px 0 0 currentColor`)
+    return {
+      x: r1(a() * 100),
+      y: r1(a() * 92),
+      t,
+      sombra: extra.join(','),
+      dur: r1(2.4 + a() * 4),
+      ret: r1(-a() * 6),
+    }
+  })
+})()
+
+function Estrellas() {
+  return (
+    <div aria-hidden="true" className="titilan absolute inset-0 text-starlight">
+      {ESTRELLAS.map((e, i) => (
+        <i
+          key={i}
+          style={{ left: `${e.x}%`, top: `${e.y}%`, width: e.t, height: e.t, boxShadow: e.sombra || undefined, '--dur': `${e.dur}s`, '--ret': `${e.ret}s` } as CSSProperties}
+        />
+      ))}
+    </div>
   )
 }
 
 // Ojo: el color debe usarse también en CSS o en una clase; Tailwind solo emite las variables que encuentra
 const stop = (offset: string, color: string, opacity = 1) => <stop offset={offset} style={{ stopColor: `var(--color-${color})`, stopOpacity: opacity }} />
-
-// Atardecer trazado en SVG (lo genera scripts/atardecer.py): el cielo con sol, nubes y montes va detrás de la
-// cinta; el mar, las rocas y las palmeras, delante. Cielo y mar comparten encuadre (1600×900, abajo y al centro):
-// el horizonte coincide en cualquier pantalla.
-const ATARDECER = { width: 1600, height: 900, alt: '', loading: 'lazy', decoding: 'async', 'aria-hidden': true } as const
-
-function Cielo() {
-  return <img src={cieloAtardecer} {...ATARDECER} className="absolute inset-0 size-full object-cover object-bottom" />
-}
-
-/** Delante de la cinta: el mar con el reflejo del sol, las rocas y las palmeras que enmarcan la escena. */
-function Costa() {
-  return (
-    <>
-      <img src={marAtardecer} {...ATARDECER} className="pointer-events-none absolute inset-0 size-full object-cover object-bottom" />
-      <img
-        src={palmasIzq}
-        {...ATARDECER}
-        width={620}
-        height={1300}
-        className="pointer-events-none absolute bottom-0 left-0 h-[78%] w-auto max-w-none -translate-x-[34%] landscape:h-[130%] landscape:translate-x-0"
-      />
-      <img
-        src={palmasDer}
-        {...ATARDECER}
-        width={620}
-        height={1300}
-        className="pointer-events-none absolute right-0 bottom-0 h-[84%] w-auto max-w-none translate-x-[40%] landscape:h-[130%] landscape:translate-x-0"
-      />
-    </>
-  )
-}
 
 /* ───────────── Final ───────────── */
 
@@ -368,42 +395,29 @@ export function Recorrido() {
           {tarjeta(1)}
         </Tramo>
 
-        <Tramo
-          id="individual"
-          fondo={
-            <div aria-hidden="true" className="respira absolute top-[30%] left-[28%] size-[min(26rem,70vw)] -translate-1/2">
-              <span />
-              <span />
-              <span />
-            </div>
-          }
-        >
+        <Tramo id="individual" fondo={null} frente={<Destellos />}>
           {tarjeta(2)}
         </Tramo>
 
-        <Tramo
-          id="pareja"
-          claro
-          fondo={null}
-          frente={
-            <>
-              {/* dos nubes, delante de la cinta: se apartan un poco del cursor o del dedo */}
-              <img data-nube src={nube} alt="" width={720} height={328} loading="lazy" decoding="async" aria-hidden="true" className="absolute top-[8%] -left-[18%] w-[min(34rem,80vw)] sm:top-[5%] sm:-left-[4%] sm:w-[min(34rem,62vw)]" />
-              <img data-nube src={nube} alt="" width={720} height={328} loading="lazy" decoding="async" aria-hidden="true" className="absolute top-[17%] -right-[24%] w-[min(30rem,72vw)] [scale:-1_1] sm:top-[3%] sm:-right-[7%] sm:w-[min(30rem,56vw)]" />
-            </>
-          }
-        >
+        <Tramo id="pareja" fondo={null} frente={<Luciernagas />}>
           {tarjeta(3)}
         </Tramo>
 
         <Tramo
           id="familiar"
-          fondo={<Cielo />}
+          fondo={<Estrellas />}
           frente={
-            <>
-              <Costa />
-              <Aves />
-            </>
+            // el árbol de la marca sobre su loma, como en el logo
+            <img
+              src={arbolFamiliar}
+              alt=""
+              width={581}
+              height={1000}
+              loading="lazy"
+              decoding="async"
+              aria-hidden="true"
+              className="pointer-events-none absolute right-0 bottom-0 h-[58%] w-auto max-w-none translate-x-[30%] landscape:h-full landscape:translate-x-0"
+            />
           }
         >
           {tarjeta(4)}

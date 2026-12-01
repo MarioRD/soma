@@ -40,26 +40,17 @@
 
   /* Recorrido del infinito: una escena por público */
   --color-kid-shadow: rgb(40 30 90 / 0.25); /* sombra de las figuras */
-  --color-kid-50: #f6f4fc; /* infantil: blanco lavanda */
-  --color-kid-100: #ebe6fa;
-  --color-teen-500: #6a2fb0; /* adolescentes: morado */
-  --color-teen-700: #3a1670;
-  --color-teen-900: #1c0a3d;
-  --color-calm-500: #1f8f86; /* individual: verde agua */
+  --color-kid-50: #e3f1fd; /* infantil: azul clarito */
+  --color-kid-100: #c2dff8;
+  --color-teen-500: #7438d8; /* morado fuerte: uno de los destellos de individual */
+  --color-calm-500: #1f8f86; /* final: verde agua */
   --color-calm-600: #0d6f6a;
   --color-calm-800: #07514f;
-  --color-sky-day-300: #a9d2f2; /* pareja: cielo */
+  --color-bruma-700: #213f6c; /* individual: azul tenue */
+  --color-bruma-500: #34598f;
+  --color-sky-day-300: #a9d2f2; /* llegada a infantil */
   --color-sky-day-500: #4b98d4;
-  --color-sunset-950: #3b1140; /* familiar: atardecer en el mar. Siluetas (palmeras, aves) */
-  --color-sunset-800: #561b5c; /* cielo, de malva arriba a naranja en el horizonte */
-  --color-sunset-700: #73225f;
-  --color-sunset-600: #992c66;
-  --color-sunset-500: #c03f68;
-  --color-sunset-400: #df5c5c;
-  --color-sunset-300: #f07d4b;
-  --color-sunset-200: #f8a148;
-  --color-sunset-100: #fcc257;
-  --color-sunset-50: #fff6a8; /* el sol */
+  --color-luciernaga: #f1f7a0; /* pareja: la luz de las luciérnagas */
   --color-mist: #aeb6d8; /* texto secundario sobre noche (AA) */
 
   --font-serif: 'Fraunces Variable', ui-serif, Georgia, serif;
@@ -479,7 +470,7 @@
     0 0 12px 2px color-mix(in oklab, var(--color-candle-500) 55%, transparent);
 }
 
-/* Fondos de las escenas (detrás de la cinta) */
+/* Fondos de las escenas (detrás de la cinta): todos en los azules del sitio */
 .fondo-infantil {
   background:
     radial-gradient(60% 50% at 30% 30%, var(--color-starlight), transparent 70%),
@@ -487,20 +478,20 @@
 }
 .fondo-adolescentes {
   background:
-    radial-gradient(70% 55% at 35% 20%, color-mix(in oklab, var(--color-teen-500) 45%, transparent), transparent 75%),
-    linear-gradient(180deg, var(--color-teen-700) 0%, var(--color-teen-900) 100%);
+    radial-gradient(70% 55% at 35% 15%, color-mix(in oklab, var(--color-moon-700) 55%, transparent), transparent 75%),
+    linear-gradient(180deg, var(--color-night-800) 0%, var(--color-night-950) 100%);
 }
 .fondo-individual {
-  background:
-    radial-gradient(55% 50% at 28% 32%, color-mix(in oklab, var(--color-calm-500) 55%, transparent), transparent 75%),
-    linear-gradient(180deg, var(--color-calm-800) 0%, var(--color-calm-600) 100%);
+  background: linear-gradient(180deg, var(--color-bruma-700) 0%, var(--color-bruma-500) 100%);
 }
 .fondo-pareja {
-  background: linear-gradient(180deg, var(--color-sky-day-500) 0%, var(--color-sky-day-300) 100%);
+  background:
+    radial-gradient(80% 60% at 70% 100%, color-mix(in oklab, var(--color-glacier-500) 60%, transparent), transparent 75%),
+    linear-gradient(180deg, var(--color-moon-700) 0%, color-mix(in oklab, var(--color-glacier-500) 70%, var(--color-moon-700)) 100%);
 }
-/* Respaldo mientras cargan los SVG del atardecer (scripts/atardecer.py): el tono medio de su cielo */
+/* el cielo del logo (soma-arbol.png): azul arriba, lavanda abajo */
 .fondo-familiar {
-  background: var(--color-sunset-600);
+  background: linear-gradient(180deg, var(--color-moon-700) 0%, var(--color-moon-500) 55%, var(--color-moon-300) 100%);
 }
 /* la revelación: noche verde azulada, oscura */
 .fondo-final {
@@ -522,28 +513,50 @@
 .cuerpo { touch-action: none; cursor: grab; user-select: none; will-change: transform; }
 .cuerpo:active { cursor: grabbing; }
 
-/* Individual: respiración guiada, anillos que se expanden y contraen lento */
-.respira span {
+/* Individual: destellos de color. Cada uno tiene cuatro capas (morado fuerte, glaciar, aurora, luna) que se
+   funden una en otra en 32 s; sin movimiento queda una mezcla quieta */
+.destellos { opacity: 0.85; }
+.destello span {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 1px solid color-mix(in oklab, var(--color-aurora-300) 40%, transparent);
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--color-aurora-300) 14%, transparent), transparent);
+  opacity: 0;
 }
-.respira span:nth-child(2) { inset: 16%; }
-.respira span:nth-child(3) { inset: 32%; background: radial-gradient(closest-side, color-mix(in oklab, var(--color-candle-200) 35%, transparent), transparent); }
-@keyframes respira {
-  0%, 100% { transform: scale(0.8); opacity: 0.55; }
-  45%, 55% { transform: scale(1.08); opacity: 1; }
+.destello span:nth-child(1) { background: radial-gradient(closest-side, color-mix(in oklab, var(--color-teen-500) 90%, transparent), transparent); opacity: 0.7; }
+.destello span:nth-child(2) { background: radial-gradient(closest-side, color-mix(in oklab, var(--color-glacier-500) 85%, transparent), transparent); }
+.destello span:nth-child(3) { background: radial-gradient(closest-side, color-mix(in oklab, var(--color-aurora-400) 65%, transparent), transparent); opacity: 0.4; }
+.destello span:nth-child(4) { background: radial-gradient(closest-side, color-mix(in oklab, var(--color-moon-300) 75%, transparent), transparent); }
+@keyframes cruce {
+  0%, 37.5%, 100% { opacity: 0; }
+  12.5%, 25% { opacity: 0.85; }
+}
+@keyframes deriva {
+  from { transform: translate3d(-6%, 4%, 0) scale(1); }
+  to { transform: translate3d(6%, -5%, 0) scale(1.12); }
 }
 
-@keyframes aleteo {
-  0%, 100% { transform: scaleY(1); }
-  50% { transform: scaleY(-0.55); }
+/* Pareja: luciérnagas quietas (sin JS o sin movimiento); con la parte viva vuelan en un lienzo */
+.luciernagas-quietas span {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-candle-50);
+  box-shadow:
+    0 0 10px 4px color-mix(in oklab, var(--color-luciernaga) 80%, transparent),
+    0 0 34px 14px color-mix(in oklab, var(--color-luciernaga) 28%, transparent);
 }
-@keyframes vuelo {
-  from { transform: translate3d(-40%, 10%, 0); }
-  to { transform: translate3d(140vw, -14%, 0); }
+.recorrido[data-js-vivo] .luciernagas-quietas { display: none; }
+
+/* Familiar: estrellas cuadradas como las del logo, que titilan cada una a su ritmo */
+.titilan i {
+  position: absolute;
+  background: currentColor;
+  opacity: 0.85;
+}
+@keyframes titila {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.15; }
 }
 
 /* los juguetes SVG son el respaldo: con WebGL se dibujan en 3D */
@@ -553,11 +566,15 @@
 .recorrido[data-js-cinta] .infinito-estatico { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .respira span { animation: respira 9s ease-in-out infinite; }
-  .respira span:nth-child(2) { animation-delay: -0.6s; }
-  .respira span:nth-child(3) { animation-delay: -1.2s; }
-  .aves { animation: vuelo 52s linear infinite; }
-  .aves .ala { transform-box: fill-box; transform-origin: 50% 100%; animation: aleteo var(--d, 0.9s) ease-in-out infinite; }
+  .destello { animation: deriva 26s ease-in-out var(--retraso, 0s) infinite alternate; }
+  .destello span { opacity: 0; animation: cruce 32s linear infinite; }
+  .destello span:nth-child(1) { animation-delay: var(--retraso, 0s); }
+  .destello span:nth-child(2) { animation-delay: calc(var(--retraso, 0s) - 8s); }
+  .destello span:nth-child(3) { animation-delay: calc(var(--retraso, 0s) - 16s); }
+  .destello span:nth-child(4) { animation-delay: calc(var(--retraso, 0s) - 24s); }
+  .titilan i { animation: titila var(--dur, 4s) ease-in-out var(--ret, 0s) infinite; }
+  /* escena que no se ve: sus animaciones se detienen */
+  .tramo[data-oculta] :is(.destello, .destello span, .titilan i) { animation-play-state: paused; }
 }
 
 html[data-nav-oscura] header nav[aria-label='Principal'] {

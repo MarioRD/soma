@@ -5,7 +5,7 @@
  *   entra con un fundido. En los extremos, el scroll sale normal. Puntos para saltar a cada parada.
  * - Cinta ∞ en WebGL (sin librerías), fija en el espacio: la cámara vuela junto a ella como un dron, de
  *   cerca, y en la última parada se aleja para mostrarla completa, de frente.
- * - Juguetes 3D de goma (infantil), fuegos artificiales (adolescentes), nubes que se apartan (pareja).
+ * - Juguetes 3D de goma (infantil), fuegos artificiales (adolescentes), luciérnagas (pareja).
  * Todo se pausa fuera de pantalla o cuando su escena no se ve. Devuelve una función que lo detiene y limpia.
  */
 import { getLenis } from '@/lib/lenis'
@@ -32,8 +32,8 @@ export function iniciar(raiz: HTMLElement) {
   if (fuegosCanvas) paradas.push(fuegos(fuegosCanvas))
   const infantil = tramo('infantil')
   if (infantil) paradas.push(juguetes(raiz, infantil))
-  const pareja = tramo('pareja')
-  if (pareja) paradas.push(nubes(pareja))
+  const bichos = tramo('pareja')?.querySelector<HTMLCanvasElement>('[data-luciernagas]')
+  if (bichos) paradas.push(luciernagas(bichos))
   return () => {
     paradas.forEach((p) => p())
     raiz.removeAttribute('data-js-vivo')
@@ -1610,49 +1610,97 @@ function juguetes(raiz: HTMLElement, tramo: HTMLElement) {
   }
 }
 
-/* ═════════════════════════ Nubes que se apartan levemente (pareja) ═════════════════════════ */
+/* ═════════════════════════ Luciérnagas (pareja) ═════════════════════════ */
 
-function nubes(tramo: HTMLElement) {
-  const ns = [...tramo.querySelectorAll<HTMLElement>('[data-nube]')].map((el) => ({ el, x: 0, y: 0, vx: 0, vy: 0 }))
+/**
+ * Luciérnagas que van de aquí a allá: cada una cambia de rumbo poco a poco, se enciende y se apaga a su
+ * ritmo y se aparta un poco del cursor o del dedo.
+ */
+function luciernagas(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return () => {}
+  const ligero = matchMedia('(pointer: coarse)').matches || innerWidth < 700
+  const dpr = Math.min(devicePixelRatio || 1, 1.5)
+  const brillos = [chispa('#f1f7a0', 0.3), chispa('#ffe7c2', 0.3), chispa('#d9f99d', 0.3)]
+  let w = 1
+  let h = 1
+  const medir = () => {
+    w = canvas.clientWidth || 1
+    h = canvas.clientHeight || 1
+    canvas.width = Math.round(w * dpr)
+    canvas.height = Math.round(h * dpr)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  }
+  medir()
+  const ro = new ResizeObserver(medir)
+  ro.observe(canvas)
+  const bichos = Array.from({ length: ligero ? 18 : 34 }, () => ({
+    x: Math.random(),
+    y: 0.08 + Math.random() * 0.86,
+    rumbo: Math.random() * Math.PI * 2,
+    giro: 0,
+    vel: 0.018 + Math.random() * 0.02, // fracción del ancho por segundo
+    fase: Math.random() * Math.PI * 2,
+    ritmo: 0.5 + Math.random() * 0.7,
+    tam: 18 + Math.random() * 14,
+    brillo: brillos[Math.floor(Math.random() * brillos.length)],
+    ex: 0,
+    ey: 0,
+  }))
   let px = -1e5
   let py = -1e5
-  const mover = (x: number, y: number) => {
-    const r = tramo.getBoundingClientRect()
-    px = x - r.left
-    py = y - r.top
+  const tramo = canvas.closest<HTMLElement>('[data-tramo]') ?? canvas
+  const onPointer = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect()
+    px = e.clientX - r.left
+    py = e.clientY - r.top
   }
-  const onPointer = (e: PointerEvent) => mover(e.clientX, e.clientY)
-  const onTouch = (e: TouchEvent) => e.touches[0] && mover(e.touches[0].clientX, e.touches[0].clientY)
   const salir = () => {
     px = py = -1e5
   }
   tramo.addEventListener('pointermove', onPointer, { passive: true })
-  tramo.addEventListener('touchmove', onTouch, { passive: true })
   tramo.addEventListener('pointerleave', salir)
-  tramo.addEventListener('touchend', salir)
-  const cuadro = () => {
-    for (const n of ns) {
-      // centro según el maquetado (sin el desplazamiento actual)
-      const cx = n.el.offsetLeft + n.el.offsetWidth / 2
-      const cy = n.el.offsetTop + n.el.offsetHeight / 2
-      const dx = cx - px
-      const dy = cy - py
+  let antes = 0
+  const cuadro = (t: number) => {
+    const dt = Math.min(0.05, (t - (antes || t)) / 1000)
+    antes = t
+    ctx.clearRect(0, 0, w, h)
+    ctx.globalCompositeOperation = 'lighter'
+    for (const b of bichos) {
+      // rumbo errante: el giro cambia despacio, y cerca de los bordes vuelve hacia el centro
+      b.giro += (Math.random() - 0.5) * 2.4 * dt
+      b.giro *= 0.97
+      const cx = 0.5 - b.x
+      const cy = 0.5 - b.y
+      if (b.x < 0.04 || b.x > 0.96 || b.y < 0.06 || b.y > 0.94) b.giro += Math.sign(Math.sin(Math.atan2(cy, cx) - b.rumbo)) * 1.5 * dt
+      b.rumbo += b.giro * dt * 3
+      b.x += Math.cos(b.rumbo) * b.vel * dt
+      b.y += Math.sin(b.rumbo) * b.vel * dt * (w / h)
+      // se aparta del cursor
+      const dx = b.x * w - px
+      const dy = b.y * h - py
       const d = Math.hypot(dx, dy) || 1
-      const R = n.el.offsetWidth * 0.75
-      const k = d < R ? (1 - d / R) ** 2 * 42 : 0 // como mucho ~40 px: se aparta levemente
-      n.vx = (n.vx + ((dx / d) * k - n.x) * 0.06) * 0.82
-      n.vy = (n.vy + ((dy / d) * k - n.y) * 0.06) * 0.82
-      n.x += n.vx
-      n.y += n.vy
-      n.el.style.translate = `${n.x.toFixed(1)}px ${n.y.toFixed(1)}px`
+      const k = d < 120 ? (1 - d / 120) * 60 : 0
+      b.ex += ((dx / d) * k - b.ex) * 0.08
+      b.ey += ((dy / d) * k - b.ey) * 0.08
+      // se enciende y se apaga: un pulso suave con largos ratos a media luz
+      const p = Math.sin(t / 1000 * b.ritmo * 2 + b.fase)
+      const luz = 0.18 + 0.82 * Math.max(0, p) ** 2
+      const s = b.tam * (0.7 + 0.5 * luz)
+      ctx.globalAlpha = luz
+      ctx.drawImage(b.brillo, b.x * w + b.ex - s / 2, b.y * h + b.ey - s / 2, s, s)
+      ctx.globalAlpha = luz * 0.45
+      ctx.drawImage(b.brillo, b.x * w + b.ex - s * 1.75, b.y * h + b.ey - s * 1.75, s * 3.5, s * 3.5)
     }
+    ctx.globalAlpha = 1
+    ctx.globalCompositeOperation = 'source-over'
   }
-  const parar = mientrasVisible(tramo, cuadro)
+  const parar = mientrasVisible(canvas, cuadro)
   return () => {
     parar()
+    ro.disconnect()
     tramo.removeEventListener('pointermove', onPointer)
-    tramo.removeEventListener('touchmove', onTouch)
     tramo.removeEventListener('pointerleave', salir)
-    tramo.removeEventListener('touchend', salir)
+    ctx.clearRect(0, 0, w, h)
   }
 }
