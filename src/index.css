@@ -147,28 +147,6 @@
   initial-value: 0.55;
 }
 
-/* Cielo: del atardecer a la noche conforme se baja (CSS scroll-driven, sin JS) */
-.sky-dusk {
-  background:
-    radial-gradient(120% 60% at 70% 100%, color-mix(in oklab, var(--color-dusk-400) 75%, transparent), transparent 60%),
-    radial-gradient(90% 50% at 20% 100%, color-mix(in oklab, var(--color-dusk-600) 50%, transparent), transparent 70%),
-    linear-gradient(180deg, var(--color-night-900) 30%, color-mix(in oklab, var(--color-moon-700) 60%, var(--color-night-900)) 100%);
-}
-
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .sky-dusk {
-      animation: sky-fade linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 120vh;
-    }
-  }
-}
-
-@keyframes sky-fade {
-  to { opacity: 0; }
-}
-
 /* Estrellas (Stars.tsx): cinco capas con el SVG de fondo; cuatro titilan */
 .estrellas {
   position: absolute;
@@ -1011,6 +989,56 @@ html[data-nav-oscura] header nav[aria-label='Principal'] {
 .icono-red:is(:hover, :focus-visible) .icono-red-vidrio { transform: scale(0.94) translateY(2px); }
 @media (prefers-reduced-motion: reduce) {
   .icono-red-placa, .icono-red-vidrio, .icono-red-nombre { transition: none; }
+}
+
+/* ───────────── Páginas interiores ───────────── */
+/* El horizonte del encabezado: lomas en silueta con la luz de la página (--tinte) detrás. Se funde hacia abajo
+   con el cielo fijo (NightSky), sin corte */
+.horizonte {
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent);
+  mask-image: linear-gradient(180deg, #000 72%, transparent);
+}
+.horizonte > * { position: absolute; will-change: transform; }
+.horizonte-luz {
+  background:
+    radial-gradient(42% 55% at 72% 78%, color-mix(in oklab, var(--tinte, var(--color-moon-500)) 42%, transparent), transparent 72%),
+    radial-gradient(30% 40% at 18% 84%, color-mix(in oklab, var(--tinte, var(--color-moon-500)) 22%, transparent), transparent 72%);
+}
+.loma-lejos { fill: color-mix(in oklab, var(--color-moon-700) 42%, var(--color-night-950)); }
+.loma-media { fill: color-mix(in oklab, var(--color-sky-950) 70%, var(--color-night-950)); }
+.loma-cerca { fill: var(--color-night-950); }
+.horizonte .niebla { bottom: 20%; height: 26%; opacity: 0.55; }
+.horizonte .luciernaga { width: 3px; height: 3px; }
+
+/* Preguntas de las páginas interiores: las mismas tarjetas de vidrio que en la portada, en columna */
+.preguntas { display: grid; align-content: start; gap: 0.75rem; }
+.preguntas .p3d-tarjeta summary { font-size: clamp(1.1rem, 1.6vw, 1.3rem); }
+
+/* Tarjeta de servicio: un brillo del color de su página en la esquina, que crece al pasar el cursor */
+.servicio-farol::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(65% 55% at 100% 0%, color-mix(in oklab, var(--tinte) 30%, transparent), transparent 70%);
+  opacity: 0.7;
+  transform-origin: 100% 0;
+  transition: opacity 600ms var(--ease-soft), transform 600ms var(--ease-soft);
+}
+.servicio-farol:is(:hover, :focus-visible)::after { opacity: 1; transform: scale(1.25); }
+
+/* Destellos de color dentro de una tarjeta (la luz de la página): detrás del texto, se mueven despacio */
+.con-destellos { position: relative; isolation: isolate; overflow: clip; }
+.con-destellos > .destello { z-index: -1; pointer-events: none; filter: blur(48px); }
+/* más tenues que los de la portada: aquí van detrás de texto largo */
+@media (prefers-reduced-motion: no-preference) {
+  .con-destellos > .destello { animation-name: destello-tenue; }
+}
+@keyframes destello-tenue {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.18; }
+  50% { transform: translate3d(var(--dx, 10%), var(--dy, -8%), 0) scale(1.2); opacity: 0.34; }
 }
 
 /* ───────────── Pie ───────────── */

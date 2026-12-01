@@ -64,6 +64,14 @@ Entre parada y parada, cada valor sigue una curva suave por todas las paradas. A
 - **Bajo el mismo árbol:** el árbol del logo, trazado a resolución completa (`python scripts/arbol-comunidad.py`), sobre el cielo fijo; el título va detrás de la copa con parallax, como el del hero. El suelo (lomas, pasto, plantitas, flores, piedras y luciérnagas) es un mosaico SVG que se repite a lo ancho (`python scripts/suelo-comunidad.py`). Debajo, tres tarjetas de vidrio y las redes (Instagram, TikTok, YouTube, Facebook) como iconos de vidrio con una placa de color inclinada detrás. Sus enlaces se ponen en `SITE.social` (`src/lib/content.ts`), mientras estén vacíos no son enlaces.
 - **Entradas de texto:** la clase `entra` (CSS ligado al scroll, sin JS); `--i` escalona elementos vecinos.
 
+## Páginas interiores
+
+La misma noche de la portada, sin repetir sus escenas:
+
+- `Encabezado` (`src/components/sections/Encabezado.tsx`): migas, titular con el brillo y la entrada del hero, y al pie `Horizonte` (lomas en silueta con parallax, neblina y luciérnagas).
+- Cada página lleva la luz de su escena del ∞ (`src/lib/tinte.ts`): infantil azul cielo, adolescentes morado, pareja luz de luciérnaga, familiar verde agua. La usan el horizonte, las tarjetas de servicio y los destellos.
+- Cielo fijo de azul noche a morado con aurora violeta (`NightSky`), títulos con `shine` y entrada `entra`, tarjetas que entran escalonadas, títulos pegados al bajar en las secciones largas y preguntas en las tarjetas de vidrio de la portada (`FaqList`).
+
 ## Rendimiento
 
 - Las estrellas son cinco SVG de fondo (no nodos en el HTML): `node scripts/svg-estaticos.mjs` los regenera desde `src/lib/estrellas.ts`.

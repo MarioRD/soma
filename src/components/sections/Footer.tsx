@@ -19,7 +19,7 @@ const LINK = 'enlace-pie text-[0.95rem] text-moon-100 transition-colors duration
 /** Pie con NAP (nombre, dirección, teléfono) y enlaces a todas las páginas: SEO local y navegación. */
 export function Footer() {
   return (
-    <footer className="pie relative pt-20 pb-[calc(env(safe-area-inset-bottom,0px)+2.5rem)]">
+    <footer className="pie relative bg-night-950 pt-20 pb-[calc(env(safe-area-inset-bottom,0px)+2.5rem)]">
       <div className={`${CONTAINER} grid gap-14`}>
         <div className="grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] md:items-end">
           <img src={firma} alt="Soma" width={886} height={292} loading="lazy" className="firma-pie entra h-auto w-[min(70vw,24rem)]" />

@@ -23,7 +23,7 @@ Marca en `src/assets/brand/web/` (WebP y SVG): `firma.webp` / `firma-sm.webp` (f
 
 ## Estructura
 - `src/components/effects/` auroras, estrellas, parallax, glass (canvas/WebGL aislados aquí).
-- `src/components/sections/` secciones; `src/pages/` páginas.
+- `src/components/sections/` secciones; `src/pages/` páginas. Las interiores abren con `Encabezado` (+ `Horizonte`) y toman su color de `src/lib/tinte.ts`.
 - `src/components/ui/` piezas pequeñas reutilizables.
 - `src/hooks/`, `src/lib/`.
 
