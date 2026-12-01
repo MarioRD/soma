@@ -117,7 +117,7 @@ function Lidia() {
     <section aria-labelledby="lidia-titulo" className={SECTION}>
       <div className={`${CONTAINER} grid items-center gap-14 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-20`}>
         <div className="grid justify-items-center gap-8 text-center">
-          <Retrato className="entra w-[min(22rem,78vw)]" />
+          <Retrato className="entra w-[min(15rem,62vw)]" />
           <p className="entra max-w-[32ch] text-lg leading-relaxed text-moon-100">
             Soma es el consultorio de la {PSICOLOGA.completo}, psicóloga y maestra en Psicoterapia Ericksoniana.
           </p>
@@ -128,14 +128,14 @@ function Lidia() {
           </h2>
           <dl className="lantern entra mt-8 grid gap-6 rounded-4xl p-7 sm:grid-cols-2 sm:p-9">
             {PSICOLOGA.formacion.map((f) => (
-              <div key={f.grado} className="border-l-2 border-candle-500/60 pl-5">
+              <div key={f.grado} className="punto-luz">
                 <dt className="font-serif text-xl leading-snug">{f.grado}</dt>
                 <dd className="mt-1 text-[0.95rem] text-mist">
                   {f.institucion}, {f.anio}
                 </dd>
               </div>
             ))}
-            <div className="border-l-2 border-candle-500/60 pl-5">
+            <div className="punto-luz">
               <dt className="font-serif text-xl leading-snug">Cédula profesional</dt>
               <dd className="mt-1 text-[0.95rem] text-mist tabular-nums">{PSICOLOGA.cedula}, SEP</dd>
             </div>

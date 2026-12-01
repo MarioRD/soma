@@ -1,12 +1,13 @@
+import type { CSSProperties } from 'react'
 import { SITE } from '@/lib/content'
 
 /* Iconos de 24 × 24: trazos (Instagram, YouTube) y rellenos (TikTok, Facebook) */
 const ICONOS = {
   Instagram: (
     <>
-      <rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" />
+      <rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="17.2" cy="6.8" r="1.15" fill="currentColor" />
     </>
   ),
   TikTok: (
@@ -17,7 +18,7 @@ const ICONOS = {
   ),
   YouTube: (
     <>
-      <rect x="2.4" y="5.4" width="19.2" height="13.2" rx="4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <rect x="2.4" y="5.4" width="19.2" height="13.2" rx="4" fill="none" stroke="currentColor" strokeWidth="1.8" />
       <path fill="currentColor" d="M10.2 9.1v5.8l5-2.9z" />
     </>
   ),
@@ -31,33 +32,46 @@ const ICONOS = {
 
 type Red = keyof typeof ICONOS
 
-const REDES: { nombre: Red; href: string }[] = [
-  { nombre: 'Instagram', href: SITE.social.instagram },
-  { nombre: 'TikTok', href: SITE.social.tiktok },
-  { nombre: 'YouTube', href: SITE.social.youtube },
-  { nombre: 'Facebook', href: SITE.social.facebook },
+/* el color de la placa de atrás: degradados de la paleta (azules hacia verde aurora o morado) */
+const REDES: { nombre: Red; href: string; de: string; a: string }[] = [
+  { nombre: 'Instagram', href: SITE.social.instagram, de: 'var(--color-moon-500)', a: 'var(--color-teen-500)' },
+  { nombre: 'TikTok', href: SITE.social.tiktok, de: 'var(--color-kid-300)', a: 'var(--color-teen-500)' },
+  { nombre: 'YouTube', href: SITE.social.youtube, de: 'var(--color-moon-700)', a: 'var(--color-aurora-400)' },
+  { nombre: 'Facebook', href: SITE.social.facebook, de: 'var(--color-glacier-500)', a: 'var(--color-aurora-500)' },
 ]
 
-/** Redes sociales en botones de vidrio. Las que aún no tienen enlace se ven apagadas (TODO en content.ts). */
+/**
+ * Redes sociales como iconos de vidrio: una placa de color inclinada detrás y un vidrio esmerilado delante.
+ * Las que aún no tienen enlace no son enlaces (TODO en content.ts).
+ */
 export function Redes({ className = '' }: { className?: string }) {
   return (
-    <ul aria-label="Redes sociales" className={`flex flex-wrap gap-4 ${className}`}>
+    <ul aria-label="Redes sociales" className={`flex flex-wrap gap-x-9 gap-y-10 ${className}`}>
       {REDES.map((r) => {
-        const icono = (
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6">
-            {ICONOS[r.nombre]}
-          </svg>
+        const contenido = (
+          <>
+            <span aria-hidden="true" className="icono-red-placa" />
+            <span aria-hidden="true" className="icono-red-vidrio">
+              <svg viewBox="0 0 24 24" className="size-7">
+                {ICONOS[r.nombre]}
+              </svg>
+            </span>
+            <span className="icono-red-nombre">
+              {r.nombre}
+              {!r.href && <span className="sr-only">, enlace pendiente</span>}
+            </span>
+          </>
         )
+        const estilo = { '--de': r.de, '--a': r.a } as CSSProperties
         return (
           <li key={r.nombre}>
             {r.href ? (
-              <a href={r.href} target="_blank" rel="noopener" className="vidrio-icono" aria-label={r.nombre}>
-                {icono}
+              <a href={r.href} target="_blank" rel="noopener" className="icono-red" style={estilo}>
+                {contenido}
               </a>
             ) : (
-              <span className="vidrio-icono" data-todo title={`${r.nombre}, enlace pendiente`}>
-                {icono}
-                <span className="sr-only">{r.nombre} (enlace pendiente)</span>
+              <span className="icono-red" data-todo style={estilo} title={`${r.nombre}, enlace pendiente`}>
+                {contenido}
               </span>
             )}
           </li>

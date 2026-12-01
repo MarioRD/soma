@@ -48,7 +48,7 @@ export function ServicioPage({ route, s }: { route: Route; s: Servicio }) {
               </h2>
               <ul className="mt-8 grid gap-x-10 gap-y-5 md:grid-cols-2">
                 {s.sientes.map((t) => (
-                  <li key={t} className="border-l-2 border-candle-500/60 pl-5 font-serif text-xl leading-snug sm:text-[1.4rem]">
+                  <li key={t} className="punto-luz font-serif text-xl leading-snug sm:text-[1.4rem]">
                     {t}
                   </li>
                 ))}

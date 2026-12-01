@@ -7,7 +7,8 @@ const Aurora = lazy(() => import('./Aurora'))
  * Cielo de noche fijo para todo lo que sigue al buscador: se ve en el final del recorrido (el ∞ completo),
  * detrás de Lidia, el consultorio, las preguntas y el árbol, sin cortes entre secciones. Las escenas del
  * recorrido con fondo propio lo tapan. Es una capa sticky de una pantalla (no position: fixed), así que
- * funciona dentro de content-visibility y termina donde termina el grupo.
+ * funciona dentro de content-visibility. overflow: clip (no crea scroll, el sticky sigue) evita que se asome
+ * debajo del grupo, en la sección de agendar.
  * La aurora WebGL (en violetas) solo dibuja cuando el cielo se ve: en el ∞ final o de Lidia en adelante
  * (marcado con data-cielo-visible). Antes, y sin WebGL, queda la de CSS.
  */
@@ -47,7 +48,7 @@ export function CieloNoche({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <div ref={ref} className="relative isolate">
+    <div ref={ref} className="relative isolate overflow-clip">
       <div aria-hidden="true" data-anima className="cielo-noche sticky top-0 -z-10 -mb-[100lvh] h-lvh overflow-hidden">
         <Stars />
         <div className="aurora-violeta absolute inset-x-0 top-0 h-[60%]" />

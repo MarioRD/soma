@@ -195,7 +195,7 @@ export function Enfoques() {
               {abierto.sientes && (
                 <ul className="grid gap-2.5">
                   {abierto.sientes.slice(0, 3).map((t) => (
-                    <li key={t} className="border-l-2 border-candle-500/60 pl-4 text-[0.97rem] leading-snug">
+                    <li key={t} className="punto-luz text-[0.97rem] leading-snug">
                       {t}
                     </li>
                   ))}

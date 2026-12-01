@@ -14,7 +14,7 @@ export function Retrato({ className = '', prioridad = false }: { className?: str
       <img
         src={lidia}
         srcSet={`${lidiaSm} 420w, ${lidia} 686w`}
-        sizes="(min-width: 768px) 22rem, 78vw"
+        sizes="(min-width: 390px) 15rem, 62vw"
         width={686}
         height={980}
         alt={`${PSICOLOGA.completo}, psicóloga`}

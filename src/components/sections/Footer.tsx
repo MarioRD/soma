@@ -76,7 +76,7 @@ export function Footer() {
         </nav>
 
         <div className="grid gap-4 border-t border-starlight/12 pt-8 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <p className="aviso-crisis max-w-[60ch] rounded-2xl py-4 pr-5 pl-5 text-[0.95rem] leading-relaxed text-moon-100">
+          <p className="aviso-crisis max-w-[60ch] rounded-2xl px-5 py-4 text-[0.95rem] leading-relaxed text-moon-100">
             Soma no es un servicio de emergencias. Si tu vida o la de alguien más está en riesgo, llama al 911 o a la
             Línea de la Vida, 800 911 2000, las 24 horas.
           </p>

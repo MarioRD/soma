@@ -11,7 +11,7 @@ Landing de Soma (psicología, psicoterapia con hipnosis ericksoniana, constelaci
 ## Concepto visual
 Anochecer y atardeceres relajantes, auroras boreales, estrellas, parallax, glassmorphism / liquid glass (utilidad `glass`).
 Paleta: `night-*` (fondo), `moon-*` (índigo de la luna), `aurora-*` (verde-turquesa), `glacier-500`, `dusk-400` (cálido, poco uso), `starlight` (texto).
-Marca en `src/assets/brand/web/` (WebP y SVG): `firma.webp` / `firma-sm.webp` (firma manuscrita), `lidia.webp` / `lidia-sm.webp` (foto recortada), `mascota.webp`, `familiar-barranco.svg` (`scripts/barranco.py`), `comunidad-arbol.svg` (árbol del logo trazado a resolución completa, `scripts/arbol-comunidad.py`), `estrellas-*.svg` (`node scripts/svg-estaticos.mjs`, desde `src/lib/estrellas.ts`). Favicon: `public/favicon.ico` y `apple-touch-icon.png` (logo a color). El árbol vectorizado está en `src/lib/arbol-marca.ts`. Los originales PNG (logo, firma, póster) se quitaron del proyecto; siguen en el historial de git (antes del commit que los borró).
+Marca en `src/assets/brand/web/` (WebP y SVG): `firma.webp` / `firma-sm.webp` (firma manuscrita), `lidia.webp` / `lidia-sm.webp` (foto recortada), `mascota.webp`, `familiar-barranco.svg` (`scripts/barranco.py`), `comunidad-arbol.svg` (árbol del logo trazado a resolución completa, `scripts/arbol-comunidad.py`), `comunidad-suelo.svg` (`scripts/suelo-comunidad.py`), `estrellas-*.svg` (`node scripts/svg-estaticos.mjs`, desde `src/lib/estrellas.ts`). Favicon: `public/favicon.ico` y `apple-touch-icon.png` (logo a color). El árbol vectorizado está en `src/lib/arbol-marca.ts`. Los originales PNG (logo, firma, póster) se quitaron del proyecto; siguen en el historial de git (antes del commit que los borró).
 
 ## Sitio multipágina
 - Rutas en `src/lib/routes.ts`; contenido de cada página dedicada en `src/content/servicios.ts`; datos del negocio en `src/lib/content.ts`.
@@ -32,6 +32,7 @@ Marca en `src/assets/brand/web/` (WebP y SVG): `firma.webp` / `firma-sm.webp` (f
 - Efectos pesados (canvas/WebGL) con `React.lazy` y pausados fuera de viewport.
 - HTML semántico, un solo `h1`, contraste AA, foco visible.
 - Textos con tono de conversación de confianza: sin dos puntos ni punto y coma en el texto visible.
+- Nunca líneas de acento en el borde izquierdo de contenedores, tarjetas, listas o citas (`border-l-*`, `border-left`). Para marcar elementos de una lista, la viñeta `punto-luz`.
 - Sin datos inventados (teléfonos, testimonios, precios): usar marcadores `TODO` hasta tenerlos.
 - Comandos: `npm run dev`, `npm run build`, `npm run lint`. En Git Bash, para probar el build con base: `MSYS_NO_PATHCONV=1 BASE_PATH=/soma/ npm run build` (si no, la ruta base se convierte a una ruta de Windows).
 

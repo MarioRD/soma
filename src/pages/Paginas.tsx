@@ -81,7 +81,7 @@ export function Sobre({ route }: { route: Route }) {
               adultos, parejas y familias, en consultorio en Tultitlán y en línea.
             </p>
           </div>
-          <Retrato prioridad className="w-full max-w-xs justify-self-center md:justify-self-end" />
+          <Retrato prioridad className="w-[min(15rem,62vw)] justify-self-center md:justify-self-end" />
         </div>
       </header>
 
