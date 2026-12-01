@@ -42,7 +42,7 @@ export function ServicioPage({ route, s }: { route: Route; s: Servicio }) {
       {s.sientes && (
         <section aria-labelledby="sientes" className="py-16 sm:py-20">
           <div className={CONTAINER}>
-            <div className="lantern rounded-[2rem] p-7 sm:p-12">
+            <div className="lantern rounded-4xl p-7 sm:p-12">
               <h2 id="sientes" className={H2}>
                 ¿Te pasa algo de esto?
               </h2>
@@ -146,4 +146,9 @@ export function ServicioPage({ route, s }: { route: Route; s: Servicio }) {
       )}
     </>
   )
+}
+
+/** La página de un servicio a partir de su ruta (para cargar.ts y el prerender). */
+export function ServicioRuta({ route }: { route: Route }) {
+  return <ServicioPage route={route} s={route.servicio!} />
 }

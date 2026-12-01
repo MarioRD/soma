@@ -580,7 +580,11 @@ varying vec3 vP;varying vec3 vN;varying vec2 vUV;
 void main(){vP=aP;vN=aN;vUV=aUV;gl_Position=uVP*vec4(aP,1.);}`
 
 // Los colores del sitio: índigo de la luna → azul glaciar → verde aurora → índigo, con luz de vela en los bordes
-const FS_CINTA = `precision mediump float;
+const FS_CINTA = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
 uniform vec3 uCam;uniform float uT;uniform vec2 uNiebla;uniform vec2 uBorde;
 varying vec3 vP;varying vec3 vN;varying vec2 vUV;
 vec3 paleta(float u){
@@ -591,11 +595,12 @@ vec3 paleta(float u){
 void main(){
   vec3 N=normalize(vN);vec3 V=normalize(uCam-vP);
   if(dot(N,V)<0.)N=-N;
-  float fr=pow(1.-max(dot(N,V),0.),2.2);
+  float nv=clamp(dot(N,V),0.,1.);
+  float fr=pow(1.-nv,2.2);
   vec3 L=normalize(vec3(.35,1.,.45));
-  float dif=.62+.38*max(dot(N,L),0.)+.1*max(dot(N,V),0.);
+  float dif=.62+.38*clamp(dot(N,L),0.,1.)+.1*nv;
   float bajo=smoothstep(0.,-1.,N.y)*.14;
-  float spec=pow(max(dot(reflect(-L,N),V),0.),28.);
+  float spec=pow(clamp(dot(reflect(-L,N),V),0.,1.),28.);
   vec3 base=paleta(vUV.x*2.+uT*.004);
   vec3 iri=.5+.5*cos(6.2832*(fr*1.1+vUV.x*3.+vec3(0.,.33,.67)));
   vec3 col=base*(dif-bajo)+iri*.1*fr+vec3(1.,.91,.76)*(spec*.55+fr*.3);
@@ -753,7 +758,7 @@ function cinta(canvas: HTMLCanvasElement, esc: Escenario) {
   const movil = matchMedia('(pointer: coarse)').matches
   let asp = 1
   const medir = () => {
-    const dpr = Math.min(devicePixelRatio || 1, movil ? 1.25 : 1.5)
+    const dpr = Math.min(devicePixelRatio || 1, movil ? 2 : 1.5) // en celular, con menos se veía escalonado
     const cw = canvas.clientWidth
     const ch = canvas.clientHeight
     canvas.width = Math.round(cw * dpr)
@@ -1183,7 +1188,11 @@ varying vec3 vN;
 void main(){vN=uNM*aN;gl_Position=uP*uM*vec4(aP,1.);}`
 
 // Goma/vinil de juguete: color saturado, sombra profunda, un brillo suave y otro nítido de barniz
-const FS_JUGUETE = `precision mediump float;
+const FS_JUGUETE = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
 uniform vec3 uC;
 varying vec3 vN;
 void main(){
@@ -1192,7 +1201,7 @@ void main(){
   float dif=clamp((dot(N,L)+.45)/1.45,0.,1.);
   vec3 H=normalize(L+V);
   float nh=max(dot(N,H),0.);
-  float rim=pow(1.-max(dot(N,V),0.),3.);
+  float rim=pow(1.-clamp(dot(N,V),0.,1.),3.);
   vec3 col=mix(uC*uC*.55,uC*1.06,dif);
   col+=vec3(1.)*(pow(nh,90.)*.8+pow(nh,12.)*.16);
   col+=mix(uC,vec3(1.),.6)*rim*.3;
@@ -1204,7 +1213,11 @@ const VS_SOMBRA = `attribute vec2 aQ;
 uniform mat4 uP;uniform vec2 uCentro;uniform vec2 uRadio;
 varying vec2 vQ;
 void main(){vQ=aQ;gl_Position=uP*vec4(uCentro+aQ*uRadio,-1500.,1.);}`
-const FS_SOMBRA = `precision mediump float;
+const FS_SOMBRA = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
 varying vec2 vQ;
 void main(){float a=pow(1.-smoothstep(0.,1.,length(vQ)),2.)*.2;gl_FragColor=vec4(vec3(.22,.16,.42)*a,a);}`
 

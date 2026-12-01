@@ -363,7 +363,7 @@ export function Recorrido() {
 
         <Tramo
           id="familiar"
-          fondo={<Stars cantidad={100} />}
+          fondo={<Stars />}
           frente={
             // el árbol de la marca sobre su barranco, como en el logo
             <img
@@ -385,7 +385,7 @@ export function Recorrido() {
           id="final"
           fondo={
             <>
-              <Stars cantidad={100} />
+              <Stars />
               <InfinitoEstatico />
             </>
           }
@@ -393,10 +393,10 @@ export function Recorrido() {
           {/* la revelación: el ∞ completo y, a su lado (debajo en celular), la terapia en línea, sin tarjeta encima del símbolo */}
           <div
             data-tarjeta
-            className="texto-final absolute inset-x-0 bottom-[max(2rem,6svh)] z-20 grid max-w-[36rem] justify-items-start px-6 text-left sm:top-1/2 sm:bottom-auto sm:left-[7%] sm:-translate-y-1/2 sm:px-0"
+            className="texto-final absolute inset-x-0 bottom-[max(2rem,6svh)] z-20 grid max-w-xl justify-items-start px-6 text-left sm:top-1/2 sm:bottom-auto sm:left-[7%] sm:-translate-y-1/2 sm:px-0"
           >
             <h3 className="shine text-[clamp(2.3rem,4.6vw,3.9rem)] leading-[1.05] font-normal tracking-[-0.015em] text-balance">{final.titulo}</h3>
-            <p className="mt-5 max-w-[32rem] text-[clamp(1.05rem,1.35vw,1.18rem)] leading-relaxed text-pretty text-starlight/90">{final.lead}</p>
+            <p className="mt-5 max-w-lg text-[clamp(1.05rem,1.35vw,1.18rem)] leading-relaxed text-pretty text-starlight/90">{final.lead}</p>
             <a
               href={to(`/${final.slug}/`)}
               className="mt-5 inline-flex min-h-11 items-center gap-2 font-semibold text-candle-200 underline decoration-1 underline-offset-4 hover:text-starlight"

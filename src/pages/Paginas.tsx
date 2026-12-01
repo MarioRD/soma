@@ -81,7 +81,7 @@ export function Sobre({ route }: { route: Route }) {
               adultos, parejas y familias, en consultorio en Tultitlán y en línea.
             </p>
           </div>
-          <Retrato className="w-full max-w-xs justify-self-center md:justify-self-end" />
+          <Retrato prioridad className="w-full max-w-xs justify-self-center md:justify-self-end" />
         </div>
       </header>
 
@@ -90,7 +90,7 @@ export function Sobre({ route }: { route: Route }) {
           <h2 id="formacion" className={`${H2} max-w-[12ch]`}>
             Formación
           </h2>
-          <dl className="lantern grid gap-6 rounded-[2rem] p-7 sm:p-10">
+          <dl className="lantern grid gap-6 rounded-4xl p-7 sm:p-10">
             {PSICOLOGA.formacion.map((f) => (
               <div key={f.grado} className="grid gap-1 border-b border-starlight/10 pb-6">
                 <dt className="font-serif text-2xl">{f.grado}</dt>
@@ -171,7 +171,7 @@ export function AgendarPage({ route }: { route: Route }) {
       />
       <section aria-label="Opciones para agendar" className="pb-24">
         <div className={`${CONTAINER} grid gap-5 md:grid-cols-2`}>
-          <article className="lantern flex flex-col gap-5 rounded-[2rem] p-7 sm:p-10">
+          <article className="lantern flex flex-col gap-5 rounded-4xl p-7 sm:p-10">
             <h2 className="text-3xl font-normal">WhatsApp</h2>
             <p className="font-serif text-4xl tabular-nums">{SITE.telefono}</p>
             <p className="text-moon-100">Te respondemos para encontrar un horario. Puedes escribir aunque aún no sepas qué terapia necesitas.</p>
@@ -181,7 +181,7 @@ export function AgendarPage({ route }: { route: Route }) {
               </ButtonLink>
             </div>
           </article>
-          <article className="lantern flex flex-col gap-5 rounded-[2rem] p-7 sm:p-10">
+          <article className="lantern flex flex-col gap-5 rounded-4xl p-7 sm:p-10">
             <h2 className="text-3xl font-normal">Consultorio</h2>
             <address className="leading-relaxed text-moon-100 not-italic">{DIRECCION}</address>
             <dl className="grid gap-3 text-[0.97rem]">

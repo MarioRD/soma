@@ -108,7 +108,7 @@ export function Enfoques() {
             return (
               <li key={s.slug}>
                 <article
-                  className="group lantern flex aspect-[4/3] cursor-pointer flex-col justify-end overflow-hidden rounded-[1.75rem] md:aspect-[4/5] lg:aspect-[5/6]"
+                  className="group lantern flex aspect-4/3 cursor-pointer flex-col justify-end overflow-hidden rounded-[1.75rem] md:aspect-4/5 lg:aspect-5/6"
                   style={{ visibility: abierto?.slug === s.slug ? 'hidden' : undefined }}
                 >
                   {/* capas visuales detrás (z negativo dentro del farol aislado): el enlace "+" cubre toda la tarjeta */}
@@ -166,7 +166,7 @@ export function Enfoques() {
         {abierto && Ilus && (
           <div
             ref={panel}
-            className="lantern grid max-h-[calc(100dvh-1.5rem)] origin-top-left overflow-hidden rounded-[2rem] md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]"
+            className="lantern grid max-h-[calc(100dvh-1.5rem)] origin-top-left overflow-hidden rounded-4xl md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]"
           >
             {/* degradado inferior con el color de la tarjeta (morado, verde o azul) */}
             <div
@@ -174,7 +174,7 @@ export function Enfoques() {
               className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-2/3"
               style={{ background: `linear-gradient(to top, color-mix(in oklab, ${COLOR[abierto.slug]} 55%, transparent), color-mix(in oklab, ${COLOR[abierto.slug]} 18%, transparent) 45%, transparent)` }}
             />
-            <div className="relative aspect-[16/10] overflow-hidden md:aspect-auto md:min-h-[28rem]">
+            <div className="relative aspect-16/10 overflow-hidden md:aspect-auto md:min-h-112">
               <Destellos tonos={TONOS[abierto.slug]} />
               <Ilus className="absolute inset-0 size-full" />
             </div>

@@ -1,15 +1,28 @@
+import lidia from '@/assets/brand/web/lidia.webp'
+import lidiaSm from '@/assets/brand/web/lidia-sm.webp'
+import { PSICOLOGA } from '@/lib/content'
+
 /**
- * Marcador de la foto de la Mtra. Lidia (aún no hay foto profesional).
- * TODO: reemplazar por <img> con la foto real (retrato vertical 4:5, mínimo 1200×1500).
+ * Foto de la Mtra. Lidia recortada (fondo transparente) sobre una luna como la del logo.
+ * La cabeza sale por arriba del círculo; los hombros se recortan con él (máscara en .retrato-foto).
+ * `prioridad`: cuando es la imagen principal de la página (arriba del todo), carga sin esperar.
  */
-export function Retrato({ className = '' }: { className?: string }) {
+export function Retrato({ className = '', prioridad = false }: { className?: string; prioridad?: boolean }) {
   return (
-    <figure className={`lantern relative aspect-[4/5] overflow-hidden rounded-[2rem] ${className}`} data-slot="retrato-lidia">
-      <svg aria-hidden="true" viewBox="0 0 400 500" className="absolute inset-0 size-full text-moon-300/40">
-        <circle cx="200" cy="185" r="78" fill="currentColor" />
-        <path d="M50 500c10-120 70-190 150-190s140 70 150 190z" fill="currentColor" />
-      </svg>
-      <figcaption className="absolute inset-x-0 bottom-0 p-5 text-sm text-mist">Foto de la Mtra. Lidia (de prueba)</figcaption>
+    <figure className={`retrato group relative ${className}`}>
+      <div aria-hidden="true" className="retrato-luna absolute inset-x-0 bottom-0 aspect-square rounded-full" />
+      <img
+        src={lidia}
+        srcSet={`${lidiaSm} 420w, ${lidia} 686w`}
+        sizes="(min-width: 768px) 22rem, 78vw"
+        width={686}
+        height={980}
+        alt={`${PSICOLOGA.completo}, psicóloga`}
+        loading={prioridad ? 'eager' : 'lazy'}
+        fetchPriority={prioridad ? 'high' : 'auto'}
+        decoding="async"
+        className="retrato-foto relative block h-auto w-full"
+      />
     </figure>
   )
 }

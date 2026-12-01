@@ -13,5 +13,7 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
+    // el prerender lo usa para precargar el JS de cada página (scripts/prerender.mjs) y luego lo borra
+    manifest: true,
   },
 })

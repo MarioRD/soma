@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useEffect, useRef, type CSSProperties } from 'react'
 import { Stars } from '@/components/effects/Stars'
+import { useDespierta } from '@/hooks/useDespierta'
 import { useScrollEffect } from '@/hooks/useScrollEffect'
 import type { CapaId } from '@/lib/escena'
 import { escenaSSR } from '@/lib/escena-ssr'
@@ -51,26 +52,12 @@ function Niebla({ k, top, d, className = '' }: { k: number; top: string; d: stri
 
 export function Hero() {
   const ref = useRef<HTMLElement>(null)
-  const [aurora, setAurora] = useState(false)
+  // la aurora WebGL llega con el primer gesto (o sola, más tarde): no compite con la carga; la de CSS cubre
+  const aurora = useDespierta()
   useScrollEffect(ref, parallax)
 
-  useEffect(() => {
-    // la aurora WebGL llega cuando la página ya cargó y el navegador está libre:
-    // no compite con el LCP ni con la hidratación (la versión CSS cubre mientras tanto)
-    let idle = 0
-    const t = setTimeout(() => {
-      idle = window.requestIdleCallback
-        ? window.requestIdleCallback(() => setAurora(true), { timeout: 700 })
-        : (setTimeout(() => setAurora(true), 0) as unknown as number)
-    }, 300)
-    return () => {
-      clearTimeout(t)
-      window.cancelIdleCallback?.(idle)
-    }
-  }, [])
-
   return (
-    <section ref={ref} id="inicio" aria-labelledby="titulo" className="hero relative h-svh min-h-[38rem] overflow-clip">
+    <section ref={ref} id="inicio" aria-labelledby="titulo" className="hero relative h-svh min-h-152 overflow-clip">
       {/* cielo: degradado, estrellas que titilan y aurora */}
       <div aria-hidden="true" className="capa cielo" style={{ '--k': 0.92 } as CSSProperties}>
         <Stars />
@@ -94,7 +81,7 @@ export function Hero() {
       <div className="capa grid justify-items-center px-5 pt-[clamp(6.5rem,19svh,11rem)]" style={{ '--k': 0.6 } as CSSProperties}>
         <h1
           id="titulo"
-          className="shine rise h-fit max-w-[16ch] text-center text-[clamp(2.6rem,6.2vw,5.25rem)] leading-[1.02] font-normal tracking-[-0.02em]"
+          className="shine rise-titulo h-fit max-w-[16ch] text-center text-[clamp(2.6rem,6.2vw,5.25rem)] leading-[1.02] font-normal tracking-[-0.02em]"
         >
           Psicología Soma, una luz en tu noche
         </h1>
@@ -105,7 +92,7 @@ export function Hero() {
       <Capa k={0.28} id="b2" />
       <Niebla k={0.2} top="66%" d="140s" className="opacity-60" />
       <Capa k={0.12} id="b3" />
-      <Capa k={0} id="primerPlano" className="text-night-950" />
+      <Capa k={0} id="primerPlano" className="suelo text-night-950" />
 
       {/* texto del primer plano: se mueve con la página */}
       <div className="absolute inset-x-0 bottom-0 px-5 pb-[max(1.75rem,env(safe-area-inset-bottom))]">

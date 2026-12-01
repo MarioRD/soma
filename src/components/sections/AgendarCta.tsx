@@ -11,9 +11,9 @@ export function AgendarCta({ tema }: { tema?: string }) {
   return (
     <section aria-labelledby="cta-titulo" className="py-20 sm:py-28">
       <div className={CONTAINER}>
-        <div className="lantern grid gap-10 rounded-[2.5rem] p-7 sm:p-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-end lg:p-16">
+        <div className="lantern entra grid gap-10 rounded-[2.5rem] p-7 sm:p-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-end lg:p-16">
           <div>
-            <h2 id="cta-titulo" className="max-w-[16ch] text-[clamp(2.1rem,4.2vw,3.5rem)] leading-[1.05] font-normal">
+            <h2 id="cta-titulo" className="shine max-w-[16ch] text-[clamp(2.1rem,4.2vw,3.5rem)] leading-[1.05] font-normal">
               Tu primera sesión empieza con un mensaje
             </h2>
             <p className="mt-5 max-w-[44ch] text-lg leading-relaxed text-moon-100">

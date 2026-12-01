@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense } from 'react'
+import { useDespierta } from '@/hooks/useDespierta'
 import { Stars } from './Stars'
 
 const Aurora = lazy(() => import('./Aurora'))
@@ -9,13 +10,8 @@ const Aurora = lazy(() => import('./Aurora'))
  * Sin JS o sin WebGL queda un brillo de aurora estático en CSS.
  */
 export function NightSky() {
-  const [aurora, setAurora] = useState(false)
-
-  useEffect(() => {
-    // Se monta después de lo importante (texto, logo): no compite con el LCP.
-    const id = window.setTimeout(() => setAurora(true), 700)
-    return () => window.clearTimeout(id)
-  }, [])
+  // la aurora WebGL llega con el primer gesto (o sola, más tarde): no compite con la carga ni con el LCP
+  const aurora = useDespierta()
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-night-950">

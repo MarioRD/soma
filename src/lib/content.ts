@@ -27,8 +27,10 @@ export const SITE = {
   costo: '', // TODO: costo y duración de la sesión
   areaServed: ['Tultitlán', 'San Pablo de las Salinas', 'Coacalco', 'Tultepec', 'Cuautitlán Izcalli', 'Ecatepec'],
   social: {
-    facebook: '', // TODO
     instagram: '', // TODO
+    tiktok: '', // TODO
+    youtube: '', // TODO
+    facebook: '', // TODO
   },
   /** Constancias DC-3: activar solo cuando haya registro como Agente Capacitador Externo ante la STPS. */
   dc3: false,
