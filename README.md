@@ -66,9 +66,16 @@ Entre parada y parada, cada valor sigue una curva suave por todas las paradas. A
 
 ## Rendimiento
 
-- Las estrellas son cinco SVG usados como máscara (no nodos en el HTML): `node scripts/svg-estaticos.mjs` los regenera desde `src/lib/estrellas.ts`.
+- Las estrellas son cinco SVG de fondo (no nodos en el HTML): `node scripts/svg-estaticos.mjs` los regenera desde `src/lib/estrellas.ts`.
 - Cada tipo de página carga su propio JS (`src/pages/cargar.ts`) y la portada se hidrata por bloques (`PorPartes` en `Home.tsx`); lo que está lejos de la pantalla lleva `content-visibility: auto`.
 - Las auroras WebGL se encienden con el primer gesto (o solas a los 6 s): `src/hooks/useDespierta.ts`.
 - El parallax del hero mueve cada capa con su propio transform (sin variables CSS heredadas) y la neblina no usa `filter: blur`.
 - Las animaciones infinitas se detienen cuando su sección sale de pantalla (`data-anima` + `useAmbient`).
 - Barra de scroll de vidrio propia con mouse (`src/components/BarraScroll.tsx`); en celular queda la nativa.
+- Recorrido del ∞: lee la posición una sola vez por cuadro, antes de escribir estilos (leer después obligaba a recalcularlos a media tarea). Lo mismo la barra de scroll y `useScrollEffect`, que además no mide nada lejos de la pantalla.
+- Mientras las escenas opacas del recorrido tapan el cielo fijo, el cielo no se dibuja (`data-tapado` en `CieloNoche`). Su aurora se prepara antes, en un momento libre.
+- La cinta del ∞ baja su resolución sola si los cuadros van lentos (GPU integrada, pantallas Retina).
+- Trackpad: la inercia de un gesto se reconoce por la hora del evento (no la de JS, que se retrasa si la página se traba) y un gesto nuevo, por su aceleración.
+- Alturas de scroll en `svh`/`lvh`, nunca `dvh`: con `dvh` la barra del celular cambiaba el largo del recorrido y la página saltaba.
+- En el celular no se usa Lenis (scroll nativo).
+- Los SVG nunca se incrustan como `data:` (`assetsInlineLimit` en `vite.config.ts`).

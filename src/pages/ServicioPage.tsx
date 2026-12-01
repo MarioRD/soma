@@ -30,7 +30,7 @@ export function ServicioPage({ route, s }: { route: Route; s: Servicio }) {
           <p className="mt-6 max-w-[58ch] text-lg leading-relaxed text-moon-100 sm:text-xl">{s.lead}</p>
           <div className="mt-9 flex flex-wrap gap-3">
             <ButtonLink href={whatsappUrl(`Hola, me gustaría agendar una sesión en Soma. Me interesa ${s.nombre}.`)} target="_blank" rel="noopener">
-              Agendar por WhatsApp
+              Agenda tu cita
             </ButtonLink>
             <ButtonLink href={to('/como-te-ayudo/')} variant="ghost">
               Ver otras formas de ayuda

@@ -40,7 +40,7 @@ function Busqueda() {
         <p className="mt-12 text-center text-[0.95rem] text-mist">
           ¿Prefieres contarlo?{' '}
           <a href={whatsappUrl()} target="_blank" rel="noopener" className="text-candle-200 underline decoration-1 underline-offset-4 hover:text-starlight">
-            Escríbenos por WhatsApp
+            Agenda tu cita
           </a>
         </p>
       </div>

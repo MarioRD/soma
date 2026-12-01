@@ -54,7 +54,7 @@ const BASE_ROUTES: Route[] = [
     page: 'agendar',
     title: 'Agenda tu primera sesión | Soma',
     description:
-      'Agenda tu sesión de psicoterapia por WhatsApp, presencial en San Pablo de las Salinas, Tultitlán, o en línea por videollamada.',
+      'Agenda tu cita de psicoterapia, presencial en San Pablo de las Salinas, Tultitlán, o en línea por videollamada.',
     crumbs: [{ name: 'Agendar', path: '/agendar/' }],
   },
   {

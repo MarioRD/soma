@@ -157,6 +157,7 @@ function arrancar(
   const start = performance.now() - 40_000 // arranca a media danza
 
   const draw = (now: number) => {
+    dibujada = true
     gl.uniform1f(uT, ((now - start) / 1000) % 3600) // acotado: floats grandes pierden precisión
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
@@ -166,9 +167,14 @@ function arrancar(
     last = now
     draw(now)
   }
+  let dibujada = false
   const sync = () => {
     cancelAnimationFrame(raf)
-    if (estado.pausada) return
+    if (estado.pausada) {
+      // un primer dibujo aunque esté en pausa: el primero es el caro (la GPU termina de preparar el shader)
+      if (!dibujada) draw(performance.now())
+      return
+    }
     if (reduce.matches || !visible || document.hidden) {
       draw(performance.now())
       return

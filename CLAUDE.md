@@ -32,6 +32,8 @@ Marca en `src/assets/brand/web/` (WebP y SVG): `firma.webp` / `firma-sm.webp` (f
 - Efectos pesados (canvas/WebGL) con `React.lazy` y pausados fuera de viewport.
 - HTML semántico, un solo `h1`, contraste AA, foco visible.
 - Textos con tono de conversación de confianza: sin dos puntos ni punto y coma en el texto visible.
+- Para agendar, el texto visible dice "Agenda tu cita" (botones y enlaces) y no menciona WhatsApp; el enlace sí abre WhatsApp (`whatsappUrl`).
+- CSS: no escribir `-webkit-backdrop-filter` a mano (Lightning CSS lo añade; si se escribe, quita el estándar y Chrome no desenfoca). Alturas ligadas al scroll en `svh`/`lvh`, nunca `dvh`.
 - Nunca líneas de acento en el borde izquierdo de contenedores, tarjetas, listas o citas (`border-l-*`, `border-left`). Para marcar elementos de una lista, la viñeta `punto-luz`.
 - Sin datos inventados (teléfonos, testimonios, precios): usar marcadores `TODO` hasta tenerlos.
 - Comandos: `npm run dev`, `npm run build`, `npm run lint`. En Git Bash, para probar el build con base: `MSYS_NO_PATHCONV=1 BASE_PATH=/soma/ npm run build` (si no, la ruta base se convierte a una ruta de Windows).

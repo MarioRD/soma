@@ -32,11 +32,15 @@ export function BarraScroll() {
       mover()
     }
     let raf = 0
+    // la posición se lee en el evento de scroll (con los estilos al día); leerla dentro del cuadro, después de
+    // que otras animaciones escribieran estilos, obligaba al navegador a recalcularlos a media tarea
+    let y = scrollY
     const mover = () => {
       raf = 0
-      p.style.transform = `translate3d(0,${((scrollY / maximo) * recorrido).toFixed(1)}px,0)`
+      p.style.transform = `translate3d(0,${((y / maximo) * recorrido).toFixed(1)}px,0)`
     }
     const onScroll = () => {
+      y = scrollY
       if (!raf) raf = requestAnimationFrame(mover)
     }
     const ir = (y: number, suave: boolean) => {

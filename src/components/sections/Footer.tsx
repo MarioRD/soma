@@ -33,7 +33,7 @@ export function Footer() {
             </span>
             <span>{DIRECCION}</span>
             <span>
-              WhatsApp{' '}
+              Teléfono{' '}
               <a href={whatsappUrl()} target="_blank" rel="noopener" className={LINK + ' enlace-fijo tabular-nums'}>
                 {SITE.telefono}
               </a>

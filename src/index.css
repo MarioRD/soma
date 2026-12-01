@@ -98,7 +98,6 @@
 @utility glass {
   background: color-mix(in oklab, var(--color-night-800) 40%, transparent);
   backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
   border: 1px solid color-mix(in oklab, var(--color-starlight) 12%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-starlight) 14%, transparent);
 }
@@ -126,7 +125,6 @@
       color-mix(in oklab, var(--color-night-900) 55%, transparent)
     );
   backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
   border: 1px solid color-mix(in oklab, var(--color-candle-200) calc(var(--glow) * 22%), transparent);
   box-shadow:
     inset 0 1px 0 color-mix(in oklab, var(--color-candle-200) calc(var(--glow) * 45%), transparent),
@@ -235,14 +233,75 @@
 }
 
 
-/* Menú móvil (popover nativo): anclado bajo la barra, a la derecha */
+/* Menú móvil (popover nativo): el mismo vidrio de la barra, a todo lo ancho bajo ella. La barra queda nítida
+   encima del velo (z-50 contra z-40); el velo desenfoca la página para que el menú se lea */
 .menu-movil {
   position: fixed;
-  inset: auto 0.75rem auto auto;
+  inset: auto 0.75rem auto 0.75rem;
   top: calc(env(safe-area-inset-top, 0px) + 4.75rem);
+  width: auto;
+  max-width: 72rem;
+  margin-inline: auto;
+  background:
+    linear-gradient(160deg, color-mix(in oklab, var(--color-starlight) 16%, transparent), transparent 42%),
+    color-mix(in oklab, var(--color-night-800) 45%, transparent);
+  backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid color-mix(in oklab, var(--color-starlight) 16%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--color-starlight) 40%, transparent),
+    inset 0 -14px 26px -20px color-mix(in oklab, var(--color-aurora-400) 35%, transparent),
+    0 30px 60px -30px color-mix(in oklab, var(--color-night-950) 90%, transparent);
 }
-.menu-movil::backdrop {
-  background: color-mix(in oklab, var(--color-night-950) 50%, transparent);
+.menu-movil::backdrop { background: transparent; }
+.velo-menu {
+  position: fixed;
+  inset: 0;
+  z-index: -1; /* dentro del header (z-50): debajo de la barra, encima de la página */
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--color-night-950) 45%, transparent);
+  backdrop-filter: blur(14px);
+}
+header:has(.menu-movil:popover-open) .velo-menu { visibility: visible; opacity: 1; pointer-events: auto; }
+/* el botón pasa de dos líneas a una X */
+.boton-menu path { transform-box: fill-box; transform-origin: center; }
+header:has(.menu-movil:popover-open) .boton-menu .linea-1 { transform: translateY(4px) rotate(45deg); }
+header:has(.menu-movil:popover-open) .boton-menu .linea-2 { transform: translateY(-4px) rotate(-45deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* se despliega de arriba abajo (clip-path) y los enlaces caen uno tras otro */
+  .menu-movil {
+    transition:
+      clip-path 560ms var(--ease-soft),
+      opacity 260ms ease-out,
+      translate 560ms var(--ease-soft),
+      display 560ms allow-discrete,
+      overlay 560ms allow-discrete;
+    clip-path: inset(0 0 0 0 round 1.75rem);
+  }
+  .menu-movil:not(:popover-open) {
+    clip-path: inset(0 0 100% 0 round 1.75rem);
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+  @starting-style {
+    .menu-movil:popover-open {
+      clip-path: inset(0 0 100% 0 round 1.75rem);
+      opacity: 0;
+      translate: 0 -0.5rem;
+    }
+  }
+  .menu-movil li {
+    transition: opacity 380ms ease-out, translate 480ms var(--ease-soft);
+    transition-delay: calc(90ms + var(--i, 0) * 45ms);
+  }
+  .menu-movil:not(:popover-open) li { opacity: 0; translate: 0 -0.6rem; transition-delay: 0ms; }
+  @starting-style {
+    .menu-movil:popover-open li { opacity: 0; translate: 0 -0.6rem; }
+  }
+  .velo-menu { transition: opacity 420ms var(--ease-soft), visibility 420ms allow-discrete; }
+  .boton-menu path { transition: transform 420ms var(--ease-soft); }
 }
 
 /* ───────────── Hero en capas (parallax) ───────────── */
@@ -433,15 +492,17 @@
 /* Sin JS o con reduced-motion: las escenas una tras otra, cada una de una pantalla, quietas */
 .escenario > .tramo {
   position: relative;
-  height: 100dvh;
+  height: 100svh;
   overflow: clip;
 }
 .cinta-lienzo,
 .puntos { display: none; }
 
-/* Recorrido vivo: un escenario fijo de una pantalla y 100dvh de scroll por escena, que mueven la cámara.
-   Las escenas se superponen y recorrido-vivo.ts funde sus capas (opacidad y visibilidad). */
-.recorrido[data-js-vivo] { height: calc(var(--escenas, 6) * 100dvh); }
+/* Recorrido vivo: un escenario fijo de una pantalla y 100svh de scroll por escena, que mueven la cámara.
+   Las escenas se superponen y recorrido-vivo.ts funde sus capas (opacidad y visibilidad).
+   El largo usa svh y lvh, que no cambian cuando el celular muestra u oculta su barra (con dvh el recorrido
+   crecía y encogía seis veces esa barra y todo lo de abajo saltaba). El escenario sí es de 100dvh: llena lo visible. */
+.recorrido[data-js-vivo] { height: calc((var(--escenas, 6) - 1) * 100svh + 100lvh); }
 .recorrido[data-js-vivo] .escenario {
   position: sticky;
   top: 0;
@@ -518,7 +579,6 @@
     linear-gradient(160deg, color-mix(in oklab, var(--color-starlight) 13%, transparent) 0%, transparent 45%),
     color-mix(in oklab, var(--color-night-900) 34%, transparent);
   backdrop-filter: blur(16px) saturate(150%);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
   border: 1px solid color-mix(in oklab, var(--color-starlight) 22%, transparent);
   box-shadow:
     inset 0 1px 0 color-mix(in oklab, var(--color-starlight) 55%, transparent),
@@ -578,7 +638,7 @@
 /* Antes de que cargue la parte viva (y sin movimiento), las escenas apiladas no se pintan hasta acercarse */
 .recorrido:not([data-js-vivo]) .tramo {
   content-visibility: auto;
-  contain-intrinsic-size: auto 100dvh;
+  contain-intrinsic-size: auto 100svh;
 }
 
 
@@ -655,7 +715,6 @@ html[data-nav-oscura] header nav[aria-label='Principal'] {
     border-radius: 999px;
     background: color-mix(in oklab, var(--color-starlight) 7%, transparent);
     backdrop-filter: blur(12px) saturate(170%);
-    -webkit-backdrop-filter: blur(12px) saturate(170%);
     border: 1px solid color-mix(in oklab, var(--color-starlight) 16%, transparent);
     box-shadow:
       inset 0 1px 0 color-mix(in oklab, var(--color-starlight) 30%, transparent),
@@ -719,6 +778,9 @@ html[data-nav-oscura] header nav[aria-label='Principal'] {
       color-mix(in oklab, var(--color-teen-500) 30%, var(--color-night-950)) 100%
     );
 }
+/* tapado por las escenas opacas del recorrido: no se pinta ni se anima */
+.cielo-noche[data-tapado],
+.cielo-noche[data-tapado] * { visibility: hidden; animation: none !important; }
 /* la aurora en CSS (antes de que llegue la WebGL, o sin ella): violetas */
 .aurora-violeta {
   opacity: 0.7;
@@ -772,7 +834,6 @@ html[data-nav-oscura] header nav[aria-label='Principal'] {
     linear-gradient(160deg, color-mix(in oklab, var(--color-starlight) 8%, transparent), transparent 50%),
     color-mix(in oklab, var(--color-night-950) 55%, transparent);
   backdrop-filter: blur(12px) saturate(140%);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
   border: 1px solid color-mix(in oklab, var(--color-starlight) 14%, transparent);
   box-shadow:
     inset 0 1px 0 color-mix(in oklab, var(--color-starlight) 22%, transparent),
@@ -798,9 +859,9 @@ html[data-nav-oscura] header nav[aria-label='Principal'] {
 }
 .p3d-tarjeta[open]::details-content { block-size: auto; }
 
-/* Escritorio con movimiento: escena fija y tarjetas en el espacio (por CSS desde el primer cuadro: sin saltos al
-   hidratar). Preguntas3D.tsx las mueve con el scroll cuando la sección se acerca. */
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+/* Con movimiento: escena fija y tarjetas en el espacio (por CSS desde el primer cuadro: sin saltos al hidratar).
+   Preguntas3D.tsx las mueve con el scroll cuando la sección se acerca. */
+@media (prefers-reduced-motion: no-preference) {
 .p3d { height: 420svh; padding-block: 0; }
 .p3d .p3d-escena {
   position: sticky;
@@ -808,17 +869,8 @@ html[data-nav-oscura] header nav[aria-label='Principal'] {
   height: 100svh;
   overflow: clip;
 }
-.p3d .p3d-titulo {
-  position: absolute;
-  inset: 0;
-  z-index: 20;
-  align-content: center;
-  pointer-events: none;
-}
 .p3d .p3d-titulo a { pointer-events: auto; }
 .p3d .p3d-capa {
-  position: absolute;
-  inset: 0;
   display: block;
   max-width: none;
   margin: 0;
@@ -826,10 +878,43 @@ html[data-nav-oscura] header nav[aria-label='Principal'] {
   perspective: 1000px;
   pointer-events: none;
 }
+.p3d .p3d-tarjeta {
+  position: absolute;
+  will-change: transform, opacity;
+}
 .p3d .p3d-tarjeta:not([data-fuera]) { pointer-events: auto; }
+.p3d .p3d-tarjeta[data-fuera]:not(:focus-within) { pointer-events: none; }
+}
+
+/* Celular: el título arriba y las tarjetas llegan una a una al mismo lugar, debajo de él. Sin vidrio
+   esmerilado mientras se mueven (el desenfoque del fondo en cada cuadro es lo más caro en un teléfono) */
+@media (prefers-reduced-motion: no-preference) and (max-width: 767px) {
+.p3d .p3d-escena { display: flex; flex-direction: column; }
+.p3d .p3d-titulo { position: relative; z-index: 20; padding-top: clamp(5.5rem, 13svh, 7.5rem); pointer-events: none; }
+.p3d .p3d-titulo h2 { font-size: clamp(2.1rem, 9vw, 2.6rem); }
+.p3d .p3d-capa { position: relative; flex: 1; perspective-origin: 50% 25%; }
+.p3d .p3d-tarjeta {
+  top: clamp(1.75rem, 7svh, 3.5rem);
+  inset-inline: 1.25rem;
+  background:
+    linear-gradient(160deg, color-mix(in oklab, var(--color-starlight) 9%, transparent), transparent 50%),
+    color-mix(in oklab, var(--color-night-900) 96%, transparent);
+  backdrop-filter: none;
+}
+}
+
+/* Escritorio: el título al centro y las tarjetas flotan a su alrededor */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+.p3d .p3d-titulo {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  align-content: center;
+  pointer-events: none;
+}
+.p3d .p3d-capa { position: absolute; inset: 0; }
 .p3d .p3d-tarjeta {
   --w: min(25rem, 28vw);
-  position: absolute;
   width: var(--w);
   will-change: transform, filter, opacity;
 }
@@ -839,7 +924,6 @@ html[data-nav-oscura] header nav[aria-label='Principal'] {
   filter: none !important;
   opacity: 1 !important;
 }
-.p3d .p3d-tarjeta[data-fuera]:not(:focus-within) { pointer-events: none; }
 .p3d .p3d-tarjeta[data-pos='arriba-izq'] { top: 13%; left: 5%; }
 .p3d .p3d-tarjeta[data-pos='arriba-der'] { top: 18%; right: 4%; }
 /* las de abajo se anclan por abajo: al abrirse crecen hacia arriba */
@@ -897,7 +981,6 @@ html[data-nav-oscura] header nav[aria-label='Principal'] {
   background:
     linear-gradient(150deg, color-mix(in oklab, var(--color-starlight) 26%, transparent), color-mix(in oklab, var(--color-starlight) 8%, transparent) 60%);
   backdrop-filter: blur(10px) saturate(170%);
-  -webkit-backdrop-filter: blur(10px) saturate(170%);
   box-shadow:
     inset 0 0 0 1px color-mix(in oklab, var(--color-starlight) 32%, transparent),
     inset 0 1px 0 color-mix(in oklab, var(--color-starlight) 60%, transparent),

@@ -17,11 +17,11 @@ export function AgendarCta({ tema }: { tema?: string }) {
               Tu primera sesión empieza con un mensaje
             </h2>
             <p className="mt-5 max-w-[44ch] text-lg leading-relaxed text-moon-100">
-              Escríbenos por WhatsApp y encontramos juntos un horario, en consultorio o en línea.
+              Escríbenos y encontramos juntos un horario, en consultorio o en línea.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <ButtonLink href={whatsappUrl(texto)} target="_blank" rel="noopener">
-                Escribir por WhatsApp
+                Agenda tu cita
               </ButtonLink>
               <ButtonLink href={to('/agendar/')} variant="ghost">
                 Ver opciones para agendar
@@ -30,7 +30,7 @@ export function AgendarCta({ tema }: { tema?: string }) {
           </div>
           <dl className="grid gap-5 text-[0.95rem]">
             <div>
-              <dt className="text-mist">WhatsApp</dt>
+              <dt className="text-mist">Teléfono</dt>
               <dd className="mt-1 font-serif text-2xl tabular-nums">{SITE.telefono}</dd>
             </div>
             <div>

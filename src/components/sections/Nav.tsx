@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type CSSProperties } from 'react'
 import firma from '@/assets/brand/web/firma-sm.webp'
 import { LiquidGlass } from '@/components/effects/LiquidGlass'
 import { ButtonLink } from '@/components/ui/Button'
@@ -12,7 +12,11 @@ const NAV_LINKS = [
   { path: '/preguntas/', label: 'Preguntas' },
 ]
 
-/** Menú móvil con la Popover API nativa: funciona sin hidratar React y cierra con Esc / clic fuera. */
+/**
+ * Menú móvil con la Popover API nativa: funciona sin hidratar React y cierra con Esc / clic fuera.
+ * Es del mismo vidrio que la barra, se despliega de arriba abajo y desenfoca la página detrás (.velo-menu)
+ * para que se lea. Todo en CSS (index.css, "Menú móvil").
+ */
 export function Nav({ current }: { current: string }) {
   const navRef = useRef<HTMLElement>(null)
   return (
@@ -47,23 +51,21 @@ export function Nav({ current }: { current: string }) {
             type="button"
             popoverTarget="menu-movil"
             aria-label="Abrir menú"
-            className="grid size-11 place-items-center rounded-full text-starlight ring-1 ring-starlight/20 ring-inset transition-colors duration-200 hover:bg-starlight/10 lg:hidden"
+            className="boton-menu grid size-11 place-items-center rounded-full text-starlight ring-1 ring-starlight/20 ring-inset transition-colors duration-200 hover:bg-starlight/10 lg:hidden"
           >
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5">
-              <path d="M4 8h16M4 16h16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 overflow-visible">
+              <path className="linea-1" d="M4 8h16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              <path className="linea-2" d="M4 16h16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
             </svg>
           </button>
         </div>
       </nav>
 
-      <div
-        id="menu-movil"
-        popover="auto"
-        className="menu-movil m-0 bg-night-900/95 ring-1 ring-starlight/15 backdrop-blur-xl mt-2 ml-auto w-[min(20rem,calc(100vw-1.5rem))] rounded-3xl p-3 text-starlight"
-      >
+      <div aria-hidden="true" className="velo-menu lg:hidden" />
+      <div id="menu-movil" popover="auto" className="menu-movil m-0 rounded-[1.75rem] p-3 text-starlight">
         <ul className="grid gap-1">
-          {[{ path: '/', label: 'Inicio' }, ...NAV_LINKS, { path: '/agendar/', label: 'Agendar' }].map((l) => (
-            <li key={l.path}>
+          {[{ path: '/', label: 'Inicio' }, ...NAV_LINKS, { path: '/agendar/', label: 'Agenda tu cita' }].map((l, i) => (
+            <li key={l.path} style={{ '--i': i } as CSSProperties}>
               <a
                 href={to(l.path)}
                 aria-current={current === l.path ? 'page' : undefined}

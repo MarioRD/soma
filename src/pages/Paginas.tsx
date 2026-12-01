@@ -167,17 +167,17 @@ export function AgendarPage({ route }: { route: Route }) {
       <PageHeader
         route={route}
         title="Agenda tu primera sesión"
-        lead="La forma más rápida es WhatsApp. Cuéntanos qué te gustaría trabajar y te proponemos horarios."
+        lead="La forma más rápida es escribirnos. Cuéntanos qué te gustaría trabajar y te proponemos horarios."
       />
       <section aria-label="Opciones para agendar" className="pb-24">
         <div className={`${CONTAINER} grid gap-5 md:grid-cols-2`}>
           <article className="lantern flex flex-col gap-5 rounded-4xl p-7 sm:p-10">
-            <h2 className="text-3xl font-normal">WhatsApp</h2>
+            <h2 className="text-3xl font-normal">Escríbenos</h2>
             <p className="font-serif text-4xl tabular-nums">{SITE.telefono}</p>
             <p className="text-moon-100">Te respondemos para encontrar un horario. Puedes escribir aunque aún no sepas qué terapia necesitas.</p>
             <div className="mt-auto pt-2">
               <ButtonLink href={whatsappUrl()} target="_blank" rel="noopener">
-                Escribir por WhatsApp
+                Agenda tu cita
               </ButtonLink>
             </div>
           </article>
@@ -236,8 +236,8 @@ export function Privacidad({ route }: { route: Route }) {
           </p>
           <h2 className="mt-4 text-2xl font-normal">Tus derechos</h2>
           <p className={P}>
-            Puedes acceder, rectificar, cancelar u oponerte al tratamiento de tus datos (derechos ARCO) escribiendo por
-            WhatsApp al {SITE.telefono}. {/* TODO: correo para derechos ARCO y fecha de última actualización */}
+            Puedes acceder, rectificar, cancelar u oponerte al tratamiento de tus datos (derechos ARCO) escribiendo al
+            {SITE.telefono}. {/* TODO: correo para derechos ARCO y fecha de última actualización */}
           </p>
         </div>
       </section>

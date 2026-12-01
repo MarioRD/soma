@@ -23,18 +23,18 @@ const POS = ['arriba-izq', 'arriba-der', 'abajo-izq', 'abajo-der', 'abajo-centro
  *   ENFOQUE → SALIDA   en el plano focal: nítida y abierta para leerla
  *   SALIDA → 1    pasa de largo hacia ti y se desvanece
  */
-const INICIO = 0.03
-const PASO = 0.145
-const LARGO = 0.4
 const ENFOQUE = 0.3
 const SALIDA = 0.78
 const LEJOS = -900 // px en Z al llegar
+/* en celular todas pasan por el mismo lugar, debajo del título: una a la vez, sin abiertas juntas */
+const TRAMOS = { pc: { inicio: 0.03, paso: 0.145, largo: 0.4 }, movil: { inicio: 0.02, paso: 0.17, largo: 0.3 } }
 
 const limitar = (x: number, a: number, b: number) => Math.min(Math.max(x, a), b)
 const salir = (x: number) => 1 - (1 - x) ** 3
 
-/** Escritorio con movimiento: el scroll mueve las tarjetas en 3D y las abre solas. Devuelve cómo detenerlo. */
-function vivo(sec: HTMLElement) {
+/** Con movimiento: el scroll mueve las tarjetas en 3D y las abre solas. Devuelve cómo detenerlo. */
+function vivo(sec: HTMLElement, movil: boolean) {
+  const { inicio: INICIO, paso: PASO, largo: LARGO } = movil ? TRAMOS.movil : TRAMOS.pc
   const tarjetas = [...sec.querySelectorAll<HTMLDetailsElement>('[data-p3d]')]
   // un clic manda sobre el scroll para esa tarjeta, hasta que sale de su tramo
   const manual = tarjetas.map(() => false)
@@ -77,7 +77,9 @@ function vivo(sec: HTMLElement) {
         op = 1 - e
       }
       d.style.transform = `translate3d(0,0,${z.toFixed(1)}px)`
-      d.style.filter = blur > 0.15 ? `blur(${blur.toFixed(2)}px)` : 'none'
+      // en celular sin desenfoque (caro en cada cuadro); la que viene hacia ti pasa por delante de la que llega
+      if (movil) d.style.zIndex = String(Math.round(z + 1000))
+      else d.style.filter = blur > 0.15 ? `blur(${blur.toFixed(2)}px)` : 'none'
       d.style.opacity = op.toFixed(3)
       d.toggleAttribute('data-fuera', op < 0.12)
       const abierta = t >= ENFOQUE && t < SALIDA + 0.05
@@ -96,7 +98,7 @@ function vivo(sec: HTMLElement) {
     removeEventListener('resize', pedir)
     tarjetas.forEach((d, i) => {
       d.querySelector('summary')?.removeEventListener('click', clics[i])
-      d.style.transform = d.style.filter = d.style.opacity = ''
+      d.style.transform = d.style.filter = d.style.opacity = d.style.zIndex = ''
       d.removeAttribute('data-fuera')
     })
   }
@@ -105,8 +107,8 @@ function vivo(sec: HTMLElement) {
 /**
  * Preguntas frecuentes en profundidad: el título se queda al centro y las preguntas llegan desde el fondo,
  * se enfocan y se abren solas mientras se baja, y siguen de largo. Hover = enfoque; clic = abrir/cerrar.
- * En celular o con reduced-motion: una lista de acordeones normales (<details>). El acomodo en 3D es CSS;
- * aquí solo se mueve, y solo cuando la sección se acerca a la pantalla.
+ * En celular, igual pero una a la vez debajo del título. Con reduced-motion: una lista de acordeones normales
+ * (<details>). El acomodo en 3D es CSS; aquí solo se mueve, y solo cuando la sección se acerca a la pantalla.
  */
 export function Preguntas3D() {
   const ref = useRef<HTMLElement>(null)
@@ -114,12 +116,13 @@ export function Preguntas3D() {
   useEffect(() => {
     const sec = ref.current
     if (!sec) return
-    const mq = matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference)')
+    const mq = matchMedia('(prefers-reduced-motion: no-preference)')
+    const ancho = matchMedia('(min-width: 768px)')
     let parar: (() => void) | null = null
     let cerca = false
     const aplicar = () => {
       parar?.()
-      parar = mq.matches && cerca ? vivo(sec) : null
+      parar = mq.matches && cerca ? vivo(sec, !ancho.matches) : null
     }
     // nada se mide ni se escucha hasta que la sección se acerca (no compite con la carga de la página)
     const io = new IntersectionObserver(
@@ -132,9 +135,11 @@ export function Preguntas3D() {
     )
     io.observe(sec)
     mq.addEventListener('change', aplicar)
+    ancho.addEventListener('change', aplicar)
     return () => {
       io.disconnect()
       mq.removeEventListener('change', aplicar)
+      ancho.removeEventListener('change', aplicar)
       parar?.()
     }
   }, [])

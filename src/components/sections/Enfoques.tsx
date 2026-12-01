@@ -209,7 +209,7 @@ export function Enfoques() {
                   rel="noopener"
                   variant="ghost"
                 >
-                  Agendar por WhatsApp
+                  Agenda tu cita
                 </ButtonLink>
               </div>
             </div>

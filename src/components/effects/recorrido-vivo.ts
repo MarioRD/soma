@@ -83,8 +83,10 @@ const paso = (x: number) => {
 const DURACION = 1.25
 /** Suavizado de la cámara (s): recorre ~63 % de lo que le falta en este tiempo. */
 const SUAVIZADO = 0.2
-/** Tras un gesto, la inercia de la rueda o el trackpad se ignora hasta una pausa de este tamaño (ms). */
-const PAUSA_MS = 180
+/** Tras un gesto, la inercia de la rueda o el trackpad se ignora hasta una pausa de este tamaño (ms)… */
+const PAUSA_MS = 260
+/** …o hasta que el trackpad vuelva a acelerar: la inercia solo frena, un gesto nuevo empuja más fuerte. */
+const ACELERA = 1.5
 /** Con la barra de scroll: sin moverla durante este tiempo (ms), la cámara se asienta en una parada. */
 const ASENTAR_MS = 170
 
@@ -115,8 +117,17 @@ function escenario(raiz: HTMLElement): Escenario {
     }
   })
   const puntos = [...raiz.querySelectorAll<HTMLElement>('[data-punto]')]
-  const alto = () => etapa.offsetHeight || innerHeight
-  const crudo = () => -raiz.getBoundingClientRect().top / alto()
+  // largo de cada escena en px: 100svh (no cambia con la barra del celular, ver .recorrido en index.css)
+  const sonda = document.createElement('div')
+  sonda.setAttribute('aria-hidden', 'true')
+  sonda.style.cssText = 'position:absolute;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none'
+  raiz.append(sonda)
+  let largo = sonda.offsetHeight || etapa.offsetHeight || innerHeight
+  const alto = () => largo
+  // dentro de un cuadro se mide una sola vez, antes de escribir estilos: medir después de escribir obligaba al
+  // navegador a recalcular todos los estilos a media tarea (era la mayor parte de los tirones del vuelo)
+  let enCuadro: number | null = null
+  const crudo = () => enCuadro ?? -raiz.getBoundingClientRect().top / alto()
   const inicio = () => raiz.getBoundingClientRect().top + scrollY
   let ps = limitar(crudo(), 0, n - 1)
   const fijo = import.meta.env.DEV ? (window as unknown as { __ps?: number }) : null // para afinar: __ps = 2.5
@@ -234,8 +245,17 @@ function escenario(raiz: HTMLElement): Escenario {
   // cuándo se movió el scroll por última vez y hacia dónde (la rueda avisa antes de que Lenis mueva nada)
   let ultimo = performance.now()
   let ultimaRueda = 0
+  const fuerzas: number[] = [] // |deltaY| de los últimos eventos de la rueda
+  // un gesto nuevo sube en rampa (3 eventos seguidos cada vez más fuertes); un pico suelto no cuenta: Chrome
+  // junta dos eventos en uno cuando está ocupado y eso parece un empujón
+  const acelera = () => {
+    const m = fuerzas.length
+    if (m < 4) return false
+    const [a, b, c, d] = fuerzas.slice(-4)
+    return b < c && c < d && d > 10 && d > a * ACELERA * 1.35
+  }
   let dir = 0
-  let yAntes = scrollY
+  let rAntes = crudo()
   let tocando = false
   const movio = (d: number) => {
     if (d) dir = Math.sign(d)
@@ -246,9 +266,14 @@ function escenario(raiz: HTMLElement): Escenario {
   const onWheel = (e: WheelEvent) => {
     if (e.ctrlKey) return // zoom
     const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY
-    const ahora = performance.now()
+    // la hora del evento (cuando el trackpad lo generó), no la de ahora: si la página se trabó un momento,
+    // la inercia que esperaba en la fila no debe parecer un gesto nuevo
+    const ahora = e.timeStamp || performance.now()
     const pausa = ahora - ultimaRueda
     ultimaRueda = ahora
+    if (pausa >= PAUSA_MS) fuerzas.length = 0
+    fuerzas.push(Math.abs(dy))
+    if (fuerzas.length > 8) fuerzas.shift()
     if (dy) movio(dy)
     const r = crudo()
     if (!animando && (r < -0.6 || r > n - 1 + 0.6)) return
@@ -259,7 +284,8 @@ function escenario(raiz: HTMLElement): Escenario {
     if (animando || arrastrando) return frenar()
     if (Math.abs(dy) < 2) return r >= -0.01 && r <= n - 1 + 0.01 ? frenar() : undefined
     if (esperarPausa) {
-      if (pausa < PAUSA_MS) return frenar()
+      // en Mac la inercia sigue mucho después del vuelo: un gesto nuevo se reconoce porque vuelve a acelerar
+      if (pausa < PAUSA_MS && !acelera()) return frenar()
       esperarPausa = false
     }
     const destino = decidir(Math.sign(dy))
@@ -322,7 +348,9 @@ function escenario(raiz: HTMLElement): Escenario {
     ultimo = performance.now()
   }
   const onResize = () => {
-    dir = 0 // al cambiar el alto, se acomoda en la parada más cercana
+    const antes = largo
+    largo = sonda.offsetHeight || etapa.offsetHeight || innerHeight
+    if (largo !== antes) dir = 0 // si cambió el alto de verdad (no la barra del celular), a la parada más cercana
   }
   const onClick = (e: MouseEvent) => {
     const p = (e.target as Element).closest<HTMLElement>('[data-punto]')
@@ -342,13 +370,12 @@ function escenario(raiz: HTMLElement): Escenario {
    * escenario, entra a la primera (o a la última) parada; saliendo, nada.
    */
   const asentar = () => {
-    const y = scrollY
-    if (Math.abs(y - yAntes) > 0.5) {
-      movio(y - yAntes)
-      yAntes = y
+    const r = crudo()
+    if (Math.abs(r - rAntes) * alto() > 0.5) {
+      movio(r - rAntes)
+      rAntes = r
     }
     if (animando || tocando || arrastrando) return
-    const r = crudo()
     if (r < -0.6 || r > n - 1 + 0.6 || alineada(r)) return
     // en táctil la inercia se corta de inmediato; con la barra de scroll se espera a que se suelte
     if (!tactil && performance.now() - ultimo < ASENTAR_MS) return
@@ -368,12 +395,15 @@ function escenario(raiz: HTMLElement): Escenario {
   const cuadro = (t: number) => {
     const dt = Math.min(0.1, (t - (tAntes || t)) / 1000)
     tAntes = t
-    const meta = fijo?.__ps ?? limitar(crudo(), 0, n - 1)
+    enCuadro = null
+    enCuadro = crudo()
+    const meta = fijo?.__ps ?? limitar(enCuadro, 0, n - 1)
     ps += (meta - ps) * (1 - Math.exp(-dt / SUAVIZADO))
     if (Math.abs(meta - ps) < 1e-4) ps = meta
     aplicar()
     for (const f of subs) f(ps, t)
     asentar()
+    enCuadro = null
   }
 
   addEventListener('wheel', onWheel, { passive: false, capture: true })
@@ -405,6 +435,7 @@ function escenario(raiz: HTMLElement): Escenario {
       removeEventListener('resize', onResize)
       raiz.removeEventListener('click', onClick)
       raiz.removeEventListener('focusin', onFocus)
+      sonda.remove()
       delete raiz.dataset.navLista
       for (const e of escenas) {
         for (const el of [e.fondo, e.frente, e.tarjeta]) el?.removeAttribute('style')
@@ -757,8 +788,10 @@ function cinta(canvas: HTMLCanvasElement, esc: Escenario) {
 
   const movil = matchMedia('(pointer: coarse)').matches
   let asp = 1
+  // resolución adaptable: si los cuadros van lentos (GPU integrada, pantalla Retina), baja un escalón
+  let tope = movil ? 2 : 1.5 // en celular, con menos se veía escalonado
   const medir = () => {
-    const dpr = Math.min(devicePixelRatio || 1, movil ? 2 : 1.5) // en celular, con menos se veía escalonado
+    const dpr = Math.min(devicePixelRatio || 1, tope)
     const cw = canvas.clientWidth
     const ch = canvas.clientHeight
     canvas.width = Math.round(cw * dpr)
@@ -792,7 +825,25 @@ function cinta(canvas: HTMLCanvasElement, esc: Escenario) {
   }
 
   const ultimo = PARADAS.h.length // la parada de la vista completa (5)
+  let msAntes = 0
+  let suma = 0
+  let cuenta = 0
+  const vigilar = (ms: number) => {
+    const dt = ms - msAntes
+    msAntes = ms
+    if (dt <= 0 || dt > 250) return // pestaña en pausa o recién vuelta: no cuenta
+    suma += dt
+    if (++cuenta < 40) return
+    const medio = suma / cuenta
+    suma = cuenta = 0
+    const actual = Math.min(devicePixelRatio || 1, tope)
+    if (medio > 22 && actual > 0.75) {
+      tope = Math.max(0.75, actual - (actual > 1 ? 0.5 : 0.25))
+      medir()
+    }
+  }
   const cuadro = (ps: number, ms: number) => {
+    vigilar(ms)
     const tiempo = ms / 1000
     sx += (mx - sx) * 0.04
     sy += (my - sy) * 0.04
