@@ -21,7 +21,7 @@ const BASE_ROUTES: Route[] = [
   {
     path: '/',
     page: 'home',
-    title: 'Psicoterapia con hipnosis ericksoniana en Tultitlán | Soma',
+    title: 'Psicoterapia con hipnosis ericksoniana | Soma',
     description:
       'Psicología Soma, psicoterapia, hipnosis ericksoniana y constelaciones familiares con la Mtra. Lidia Dorantes. Presencial en Tultitlán, Edo. Méx., y en línea.',
   },
