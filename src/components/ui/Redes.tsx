@@ -46,13 +46,13 @@ const REDES: { nombre: Red; href: string; de: string; a: string }[] = [
  */
 export function Redes({ className = '' }: { className?: string }) {
   return (
-    <ul aria-label="Redes sociales" className={`flex flex-wrap gap-x-9 gap-y-10 ${className}`}>
+    <ul aria-label="Redes sociales" className={`flex flex-wrap gap-x-6 gap-y-9 sm:gap-x-9 sm:gap-y-10 ${className}`}>
       {REDES.map((r) => {
         const contenido = (
           <>
             <span aria-hidden="true" className="icono-red-placa" />
             <span aria-hidden="true" className="icono-red-vidrio">
-              <svg viewBox="0 0 24 24" className="size-7">
+              <svg viewBox="0 0 24 24" className="size-6 sm:size-7">
                 {ICONOS[r.nombre]}
               </svg>
             </span>

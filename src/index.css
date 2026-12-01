@@ -238,7 +238,7 @@
 .menu-movil {
   position: fixed;
   inset: auto 0.75rem auto 0.75rem;
-  top: calc(env(safe-area-inset-top, 0px) + 4.75rem);
+  top: calc(env(safe-area-inset-top, 0px) + 5.6rem); /* un respiro bajo la barra */
   width: auto;
   max-width: 72rem;
   margin-inline: auto;
@@ -957,8 +957,8 @@ html[data-nav-oscura] header nav[aria-label='Principal'] {
 .icono-red {
   position: relative;
   display: grid;
-  width: 4.75rem;
-  height: 4.75rem;
+  width: 3.5rem;
+  height: 3.5rem;
   color: var(--color-starlight);
   outline-offset: 10px;
   -webkit-tap-highlight-color: transparent;
@@ -966,7 +966,7 @@ html[data-nav-oscura] header nav[aria-label='Principal'] {
 .icono-red-placa,
 .icono-red-vidrio {
   grid-area: 1 / 1;
-  border-radius: 1.4rem;
+  border-radius: 1.05rem;
   transition: transform 450ms var(--ease-soft), box-shadow 450ms var(--ease-soft), opacity 300ms;
 }
 .icono-red-placa {
@@ -994,6 +994,10 @@ html[data-nav-oscura] header nav[aria-label='Principal'] {
   font-size: 0.85rem;
   color: var(--color-moon-100);
   white-space: nowrap;
+}
+@media (min-width: 640px) {
+  .icono-red { width: 4.75rem; height: 4.75rem; }
+  .icono-red-placa, .icono-red-vidrio { border-radius: 1.4rem; }
 }
 @media (hover: hover) {
   .icono-red-nombre { opacity: 0; translate: 0 -0.35rem; transition: opacity 300ms, translate 400ms var(--ease-soft); }

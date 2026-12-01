@@ -14,6 +14,8 @@ type V3 = [number, number, number]
 
 /** Un juguete está agarrado: la cámara no se acomoda mientras tanto. */
 let arrastrando = false
+/** Suelta el juguete agarrado (si el botón ya no está apretado pero no llegó el pointerup). */
+let soltarJuguete: (() => void) | null = null
 
 export function iniciar(raiz: HTMLElement) {
   raiz.setAttribute('data-js-vivo', '')
@@ -85,8 +87,9 @@ const DURACION = 1.25
 const SUAVIZADO = 0.2
 /** Tras un gesto, la inercia de la rueda o el trackpad se ignora hasta una pausa de este tamaño (ms)… */
 const PAUSA_MS = 260
-/** …o hasta que el trackpad vuelva a acelerar: la inercia solo frena, un gesto nuevo empuja más fuerte. */
-const ACELERA = 1.5
+/** …o hasta que el trackpad vuelva a acelerar: la inercia solo frena, un gesto nuevo empuja más fuerte
+ * (velocidad en px/ms al menos este múltiplo de la de antes, dos eventos seguidos). */
+const ACELERA = 1.6
 /** Con la barra de scroll: sin moverla durante este tiempo (ms), la cámara se asienta en una parada. */
 const ASENTAR_MS = 170
 
@@ -201,6 +204,7 @@ function escenario(raiz: HTMLElement): Escenario {
   const html = document.documentElement
   let animando = false
   let esperarPausa = false
+  let pendiente = 0 // gestos nuevos que llegaron a media animación (con signo, hasta 2): se cumplen al terminar
   let turno = 0
   let tFin = 0
   const irA = (k: number) => {
@@ -218,6 +222,13 @@ function escenario(raiz: HTMLElement): Escenario {
       animando = false
       ultimo = performance.now()
       if (tactil) html.style.overflow = ''
+      if (pendiente) {
+        const d = Math.sign(pendiente)
+        pendiente -= d
+        const otro = decidir(d)
+        if (typeof otro === 'number') irA(otro)
+        else pendiente = 0
+      }
     }
     const lenis = getLenis()
     if (lenis) lenis.scrollTo(destino, { duration: dur, easing: suave, lock: true, force: true, onComplete: fin })
@@ -245,14 +256,37 @@ function escenario(raiz: HTMLElement): Escenario {
   // cuándo se movió el scroll por última vez y hacia dónde (la rueda avisa antes de que Lenis mueva nada)
   let ultimo = performance.now()
   let ultimaRueda = 0
-  const fuerzas: number[] = [] // |deltaY| de los últimos eventos de la rueda
-  // un gesto nuevo sube en rampa (3 eventos seguidos cada vez más fuertes); un pico suelto no cuenta: Chrome
-  // junta dos eventos en uno cuando está ocupado y eso parece un empujón
-  const acelera = () => {
-    const m = fuerzas.length
-    if (m < 4) return false
-    const [a, b, c, d] = fuerzas.slice(-4)
-    return b < c && c < d && d > 10 && d > a * ACELERA * 1.35
+  /*
+   * ¿Gesto nuevo o inercia del anterior? En Mac la inercia dura 2–3 s y solo frena; un gesto nuevo vuelve a
+   * acelerar (o cambia de sentido). Se mide en velocidad (px/ms) y no en deltaY: cuando la página está ocupada
+   * Chrome junta varios eventos en uno, y su deltaY sumado parecía un empujón.
+   */
+  let vMedia = 0
+  let subidas = 0
+  let sentido = 0
+  // el gesto que lanzó el vuelo sigue acelerando unos eventos (su rampa): la detección se arma cuando frena
+  let armado = true
+  let vPico = 0
+  const gestoNuevo = (dy: number, dt: number) => {
+    const s = Math.sign(dy)
+    // piso de 16 ms: eventos que llegan juntos (página ocupada, trackpads de 120 Hz) no parecen más rápidos
+    const v = Math.abs(dy) / Math.min(Math.max(dt, 16), 50)
+    const giro = sentido !== 0 && s !== sentido && Math.abs(dy) >= 4
+    sentido = s
+    if (!armado) {
+      vPico = Math.max(vPico, v)
+      if (v < vPico * 0.85) armado = true
+      vMedia = v
+      subidas = 0
+      return giro
+    }
+    subidas = Math.abs(dy) >= 6 && v > 0.3 && v > vMedia * ACELERA ? subidas + 1 : 0
+    vMedia = vMedia * 0.7 + v * 0.3
+    return giro || subidas >= 2
+  }
+  const lanzado = () => {
+    armado = false
+    vPico = 0
   }
   let dir = 0
   let rAntes = crudo()
@@ -271,26 +305,39 @@ function escenario(raiz: HTMLElement): Escenario {
     const ahora = e.timeStamp || performance.now()
     const pausa = ahora - ultimaRueda
     ultimaRueda = ahora
-    if (pausa >= PAUSA_MS) fuerzas.length = 0
-    fuerzas.push(Math.abs(dy))
-    if (fuerzas.length > 8) fuerzas.shift()
+    if (pausa >= PAUSA_MS) {
+      vMedia = subidas = sentido = 0
+      armado = true
+    }
+    const nuevo = dy ? gestoNuevo(dy, pausa) : false
     if (dy) movio(dy)
+    // un juguete "agarrado" sin ningún botón apretado: se perdió el pointerup (p. ej. clic derecho con dos dedos)
+    if (arrastrando && e.buttons === 0) soltarJuguete?.()
     const r = crudo()
     if (!animando && (r < -0.6 || r > n - 1 + 0.6)) return
     const frenar = () => {
       if (e.cancelable) e.preventDefault()
       e.stopPropagation() // Lenis no lo recibe
     }
-    if (animando || arrastrando) return frenar()
+    if (arrastrando) return frenar()
+    if (animando) {
+      // un gesto nuevo a media animación no se pierde: la siguiente parada se pide al llegar
+      if (nuevo && esperarPausa) {
+        const s = Math.sign(dy)
+        pendiente = Math.sign(pendiente) === -s ? s : limitar(pendiente + s, -2, 2)
+        lanzado() // ese gesto nuevo también tiene su rampa
+      }
+      return frenar()
+    }
     if (Math.abs(dy) < 2) return r >= -0.01 && r <= n - 1 + 0.01 ? frenar() : undefined
     if (esperarPausa) {
-      // en Mac la inercia sigue mucho después del vuelo: un gesto nuevo se reconoce porque vuelve a acelerar
-      if (pausa < PAUSA_MS && !acelera()) return frenar()
+      if (pausa < PAUSA_MS && !nuevo) return frenar()
       esperarPausa = false
     }
     const destino = decidir(Math.sign(dy))
     if (destino === null || destino === 'salir') return // sale con el scroll suave normal
     frenar()
+    lanzado()
     irA(destino)
   }
 
@@ -356,12 +403,16 @@ function escenario(raiz: HTMLElement): Escenario {
     const p = (e.target as Element).closest<HTMLElement>('[data-punto]')
     if (!p) return
     e.preventDefault()
+    pendiente = 0
     irA(Number(p.dataset.punto))
   }
   const onFocus = (e: FocusEvent) => {
     // con el teclado: al enfocar el enlace de otra escena, la cámara vuela hasta ella
     const k = tramos.indexOf((e.target as Element).closest<HTMLElement>('[data-tramo]') as HTMLElement)
-    if (k >= 0 && k !== activa) irA(k)
+    if (k >= 0 && k !== activa) {
+      pendiente = 0
+      irA(k)
+    }
   }
 
   /**
@@ -789,7 +840,9 @@ function cinta(canvas: HTMLCanvasElement, esc: Escenario) {
   const movil = matchMedia('(pointer: coarse)').matches
   let asp = 1
   // resolución adaptable: si los cuadros van lentos (GPU integrada, pantalla Retina), baja un escalón
-  let tope = movil ? 2 : 1.5 // en celular, con menos se veía escalonado
+  // en celular la cinta llena la pantalla de cerca: con menos de 2 se veía pixeleada (y no baja de ahí)
+  let tope = movil ? 3 : 1.5
+  const piso = movil ? Math.min(devicePixelRatio || 1, 2) : 0.75
   const medir = () => {
     const dpr = Math.min(devicePixelRatio || 1, tope)
     const cw = canvas.clientWidth
@@ -837,8 +890,8 @@ function cinta(canvas: HTMLCanvasElement, esc: Escenario) {
     const medio = suma / cuenta
     suma = cuenta = 0
     const actual = Math.min(devicePixelRatio || 1, tope)
-    if (medio > 22 && actual > 0.75) {
-      tope = Math.max(0.75, actual - (actual > 1 ? 0.5 : 0.25))
+    if (medio > 22 && actual > piso) {
+      tope = Math.max(piso, actual - (actual > 1 ? 0.5 : 0.25))
       medir()
     }
   }
@@ -1446,6 +1499,7 @@ function juguetes(raiz: HTMLElement, tramo: HTMLElement) {
   }
   const tocado = (x: number, y: number) => [...cuerpos].reverse().find((c) => Math.hypot(c.x - x, c.y - y) < c.r * 1.05)
   const down = (e: PointerEvent) => {
+    if (e.button !== 0) return // clic derecho (o dos dedos en el trackpad): no agarra
     if ((e.target as Element).closest('a, article')) return
     const [x, y] = enTramo(e)
     const c = tocado(x, y)
@@ -1504,6 +1558,8 @@ function juguetes(raiz: HTMLElement, tramo: HTMLElement) {
   tramo.addEventListener('pointermove', move)
   tramo.addEventListener('pointerup', up)
   tramo.addEventListener('pointercancel', up)
+  tramo.addEventListener('lostpointercapture', up)
+  soltarJuguete = up
 
   const golpe = (c: Cuerpo, nx: number, ny: number, fuerza: number) => {
     c.jv += Math.min(fuerza * 0.003, 4)
@@ -1671,6 +1727,8 @@ function juguetes(raiz: HTMLElement, tramo: HTMLElement) {
     tramo.removeEventListener('pointermove', move)
     tramo.removeEventListener('pointerup', up)
     tramo.removeEventListener('pointercancel', up)
+    tramo.removeEventListener('lostpointercapture', up)
+    if (soltarJuguete === up) soltarJuguete = null
     canvas.remove()
     arrastrando = false
   }

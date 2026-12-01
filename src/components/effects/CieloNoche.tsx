@@ -65,7 +65,7 @@ export function CieloNoche({ children }: { children: ReactNode }) {
   return (
     <div ref={ref} className="relative isolate overflow-clip">
       {/* data-tapado: mientras las escenas opacas del recorrido lo cubren no se dibuja (estrellas, aurora y su
-          desenfoque se recalculaban en cada cuadro del vuelo sin que se vieran) */}
+          desenfoque se recalculaban en cada cuadro del vuelo sin que se vieran). mb-[-100lvh]: no ocupa alto */}
       <div
         aria-hidden="true"
         data-anima
