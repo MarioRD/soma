@@ -29,7 +29,7 @@ const LUCES = Array.from({ length: 16 }, (_, i) => ({
 /** Buscador a pantalla completa: la parte más oscura de la noche, con una vela y luciérnagas. */
 function Busqueda() {
   return (
-    <section aria-label="Buscador" className="relative grid min-h-svh place-items-center overflow-clip py-24">
+    <section aria-label="Buscador" data-anima className="relative grid min-h-svh place-items-center overflow-clip py-24">
       <div aria-hidden="true" className="absolute inset-0">
         {LUCES.map((st, i) => (
           <span key={i} className="luciernaga" style={st} />
@@ -210,20 +210,22 @@ export function Home() {
           </Amanecer>
         </div>
       </PorPartes>
-      <PorPartes>
-        <ParaQuien />
-      </PorPartes>
-      <PorPartes>
-        <div className="[contain-intrinsic-size:auto_5200px] [content-visibility:auto]">
-          {/* un mismo cielo fijo (estrellas y aurora) detrás de Lidia, el consultorio y las preguntas */}
-          <CieloNoche>
+      {/* un mismo cielo fijo (estrellas y aurora violeta) desde el final del recorrido hasta el árbol: sin cortes */}
+      <CieloNoche>
+        <PorPartes>
+          <ParaQuien />
+        </PorPartes>
+        <PorPartes>
+          <div data-cielo-visible className="[contain-intrinsic-size:auto_5200px] [content-visibility:auto]">
             <Lidia />
             <Donde />
             <Preguntas3D />
-          </CieloNoche>
-          <Comunidad />
-          <AgendarCta />
-        </div>
+            <Comunidad />
+          </div>
+        </PorPartes>
+      </CieloNoche>
+      <PorPartes>
+        <AgendarCta />
       </PorPartes>
     </>
   )

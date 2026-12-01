@@ -25,6 +25,14 @@ export function useAmbient() {
     }
     document.addEventListener('pointermove', onMove, { passive: true })
 
+    // las animaciones que nunca terminan (estrellas, neblina, luciérnagas, destellos) se pausan cuando su
+    // sección está fuera de pantalla: seguir corriendo ahí obligaba a recalcular estilos en cada cuadro
+    const fuera = new IntersectionObserver(
+      (es) => es.forEach((e) => e.target.toggleAttribute('data-fuera-de-vista', !e.isIntersecting)),
+      { rootMargin: '15% 0px' },
+    )
+    document.querySelectorAll('[data-anima]').forEach((el) => fuera.observe(el))
+
     let lenis: Lenis | null = null
     let raf = 0
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -39,6 +47,7 @@ export function useAmbient() {
 
     return () => {
       document.removeEventListener('pointermove', onMove)
+      fuera.disconnect()
       cancelAnimationFrame(raf)
       lenis?.destroy()
       setLenis(null)

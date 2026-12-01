@@ -58,7 +58,7 @@ export function whatsappUrl(texto = 'Hola, me gustaría agendar una sesión en S
 export const PREGUNTAS: { q: string; a: string }[] = [
   {
     q: '¿Cómo sé qué terapia es para mí?',
-    a: 'No necesitas saberlo antes de llegar. En la primera sesión platicamos lo que estás viviendo y elegimos juntos el camino: psicoterapia clínica, hipnosis ericksoniana, constelaciones familiares o una combinación.',
+    a: 'No necesitas saberlo antes de llegar. En la primera sesión platicamos lo que estás viviendo y elegimos juntos el camino, ya sea psicoterapia clínica, hipnosis ericksoniana, constelaciones familiares o una combinación.',
   },
   {
     q: '¿Las sesiones son presenciales o en línea?',

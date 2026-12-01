@@ -6,7 +6,7 @@ import { to } from '@/lib/url'
 /** Cierre de cada página: el primer mensaje, sin fricción. */
 export function AgendarCta({ tema }: { tema?: string }) {
   const texto = tema
-    ? `Hola, me gustaría agendar una sesión en Soma. Me interesa: ${tema}.`
+    ? `Hola, me gustaría agendar una sesión en Soma. Me interesa ${tema}.`
     : 'Hola, me gustaría agendar una sesión en Soma.'
   return (
     <section aria-labelledby="cta-titulo" className="py-20 sm:py-28">

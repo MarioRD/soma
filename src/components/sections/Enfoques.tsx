@@ -94,7 +94,7 @@ export function Enfoques() {
   const Ilus = abierto ? ILUSTRACION[abierto.slug] : null
 
   return (
-    <section aria-labelledby="enfoques-titulo" className="relative pt-8 pb-24 sm:pb-32">
+    <section aria-labelledby="enfoques-titulo" data-anima className="relative pt-8 pb-24 sm:pb-32">
       <div className={CONTAINER}>
         <h2
           id="enfoques-titulo"
@@ -166,7 +166,7 @@ export function Enfoques() {
         {abierto && Ilus && (
           <div
             ref={panel}
-            className="lantern grid max-h-[calc(100dvh-1.5rem)] origin-top-left overflow-hidden rounded-4xl md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]"
+            className="lantern max-h-[calc(100dvh-1.5rem)] origin-top-left overflow-hidden rounded-4xl"
           >
             {/* degradado inferior con el color de la tarjeta (morado, verde o azul) */}
             <div
@@ -174,11 +174,17 @@ export function Enfoques() {
               className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-2/3"
               style={{ background: `linear-gradient(to top, color-mix(in oklab, ${COLOR[abierto.slug]} 55%, transparent), color-mix(in oklab, ${COLOR[abierto.slug]} 18%, transparent) 45%, transparent)` }}
             />
+            {/* en celular la ventana completa hace scroll (no cabe en la pantalla); en escritorio solo el texto.
+                data-lenis-prevent: el scroll suave de la página no se queda con la rueda ni con el dedo */}
+            <div
+              data-lenis-prevent
+              className="block max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain md:grid md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:overflow-hidden"
+            >
             <div className="relative aspect-16/10 overflow-hidden md:aspect-auto md:min-h-112">
               <Destellos tonos={TONOS[abierto.slug]} />
               <Ilus className="absolute inset-0 size-full" />
             </div>
-            <div data-contenido className="flex flex-col gap-5 overflow-y-auto p-7 sm:p-10">
+            <div data-contenido className="flex flex-col gap-5 p-7 sm:p-10 md:overflow-y-auto md:overscroll-contain">
               <p className="font-serif text-lg text-candle-200/80 tabular-nums" aria-hidden="true">
                 {num(i)}
               </p>
@@ -198,7 +204,7 @@ export function Enfoques() {
               <div className="mt-auto flex flex-wrap gap-3 pt-2">
                 <ButtonLink href={to(`/${abierto.slug}/`)}>Conocer más</ButtonLink>
                 <ButtonLink
-                  href={whatsappUrl(`Hola, me gustaría agendar una sesión en Soma. Me interesa: ${abierto.nombre}.`)}
+                  href={whatsappUrl(`Hola, me gustaría agendar una sesión en Soma. Me interesa ${abierto.nombre}.`)}
                   target="_blank"
                   rel="noopener"
                   variant="ghost"
@@ -206,6 +212,7 @@ export function Enfoques() {
                   Agendar por WhatsApp
                 </ButtonLink>
               </div>
+            </div>
             </div>
             <button
               type="button"

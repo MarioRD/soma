@@ -55,7 +55,7 @@ export function Redes({ className = '' }: { className?: string }) {
                 {icono}
               </a>
             ) : (
-              <span className="vidrio-icono" data-todo title={`${r.nombre}: enlace pendiente`}>
+              <span className="vidrio-icono" data-todo title={`${r.nombre}, enlace pendiente`}>
                 {icono}
                 <span className="sr-only">{r.nombre} (enlace pendiente)</span>
               </span>

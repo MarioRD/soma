@@ -119,7 +119,7 @@ export function Sobre({ route }: { route: Route }) {
           </h2>
           <div className="grid gap-6">
             <p className="max-w-[62ch] text-[1.08rem] leading-relaxed text-moon-100">
-              Su base es la psicoterapia clínica. Su especialidad, la psicoterapia ericksoniana: una forma de trabajar
+              Su base es la psicoterapia clínica. Su especialidad, la psicoterapia ericksoniana, una forma de trabajar
               que parte de los recursos de cada persona y usa la conversación, las metáforas y la hipnosis para
               facilitar el cambio. También integra las constelaciones familiares para mirar los vínculos.
             </p>
@@ -167,7 +167,7 @@ export function AgendarPage({ route }: { route: Route }) {
       <PageHeader
         route={route}
         title="Agenda tu primera sesión"
-        lead="La forma más rápida es WhatsApp: cuéntanos qué te gustaría trabajar y te proponemos horarios."
+        lead="La forma más rápida es WhatsApp. Cuéntanos qué te gustaría trabajar y te proponemos horarios."
       />
       <section aria-label="Opciones para agendar" className="pb-24">
         <div className={`${CONTAINER} grid gap-5 md:grid-cols-2`}>
@@ -216,7 +216,7 @@ export function Privacidad({ route }: { route: Route }) {
       <section aria-label="Aviso de privacidad" className="pb-24">
         <div className={`${CONTAINER} grid gap-6`}>
           <p role="note" className="max-w-[68ch] rounded-2xl bg-dusk-600/15 p-5 text-starlight ring-1 ring-dusk-400/30 ring-inset">
-            Borrador de trabajo: debe revisarlo un profesional jurídico antes de publicar el sitio en su dominio definitivo.
+            Borrador de trabajo. Debe revisarlo un profesional jurídico antes de publicar el sitio en su dominio definitivo.
           </p>
           <h2 className="mt-4 text-2xl font-normal">Responsable</h2>
           <p className={P}>
@@ -252,7 +252,7 @@ export function NotFound() {
     <section className="grid min-h-[80dvh] place-items-center pt-32 pb-16">
       <div className={`${CONTAINER} text-center`}>
         <h1 className="text-[clamp(2.5rem,5vw,4rem)] font-normal">Esta página no existe</h1>
-        <p className="mx-auto mt-5 max-w-[40ch] text-lg text-moon-100">Quizá buscabas algo de esto:</p>
+        <p className="mx-auto mt-5 max-w-[40ch] text-lg text-moon-100">Quizá buscabas algo de esto</p>
         <div className="mx-auto mt-8 flex max-w-xl justify-center text-left">
           <Buscador id="buscador-404" />
         </div>

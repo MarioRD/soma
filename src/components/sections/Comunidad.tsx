@@ -1,52 +1,64 @@
-import type { CSSProperties } from 'react'
+import { useRef, type CSSProperties } from 'react'
 import copa from '@/assets/brand/web/comunidad-arbol.svg'
-import raices from '@/assets/brand/web/comunidad-raices.svg'
-import { Stars } from '@/components/effects/Stars'
 import { Redes } from '@/components/ui/Redes'
+import { useScrollEffect } from '@/hooks/useScrollEffect'
 import { CONTAINER } from '@/lib/ui'
 
-const CREENCIAS = [
-  'Aquí nadie llega tarde.',
-  'Lo que callas también cuenta.',
-  'Sanar no es olvidar: es aprender a ver de noche.',
-]
+const CREENCIAS = ['Aquí nadie llega tarde.', 'Lo que callas también cuenta.', 'Sanar no es olvidar, es aprender a ver de noche.']
 
-/* La copa y las raíces comparten ancho y posición: el tronco de una cae justo en el nacimiento de las otras */
-const ARBOL = 'pointer-events-none absolute left-1/2 block h-auto w-[min(74rem,165vw)] max-w-none -translate-x-1/2'
+/*
+ * Parallax del título, como el del hero: va detrás del árbol y baja más despacio que la página,
+ * así la copa sube y pasa por delante de las letras. Solo transform (en el compositor), sin repintar.
+ */
+const RITMO = 0.55
+function parallax(el: HTMLElement, r: DOMRect, vh: number) {
+  const titulo = el.querySelector<HTMLElement>('[data-titulo-arbol]')
+  if (!titulo) return
+  const avance = Math.min(Math.max(vh * 0.35 - r.top, 0), r.height * 0.6)
+  titulo.style.transform = `translate3d(0, ${(avance * RITMO).toFixed(1)}px, 0)`
+}
 
 /**
- * Pertenencia: arriba la copa del árbol de la marca bajo un cielo con estrellas y aurora;
- * al bajar, bajo tierra, sus raíces de luz sostienen lo que Soma cree y dónde encontrarse.
+ * Pertenencia: el árbol del logo bajo el cielo fijo de la página (CieloNoche, sin cortes con lo anterior)
+ * y, en la tierra, lo que Soma cree y dónde encontrarse.
  */
 export function Comunidad() {
+  const ref = useRef<HTMLDivElement>(null)
+  useScrollEffect(ref, parallax)
+
   return (
     <section id="comunidad" aria-labelledby="comunidad-titulo" className="relative overflow-clip">
-      {/* la copa: el cielo sube del negro de la noche al azul del logo detrás del árbol */}
-      <div className="comunidad-cielo relative">
-        <div aria-hidden="true" className="comunidad-astros absolute inset-0">
-          <Stars />
-          <div className="aurora-static absolute inset-x-0 top-[12%] h-[45%]" />
-        </div>
+      <div ref={ref} className="comunidad-cielo relative">
+        {/* la luna detrás de la copa: una luz local que se funde con el cielo fijo */}
+        <div aria-hidden="true" className="comunidad-luna pointer-events-none absolute inset-0" />
         <h2
           id="comunidad-titulo"
-          className="shine entra relative z-10 mx-auto max-w-[14ch] px-5 pt-[clamp(7rem,16vw,11rem)] text-center text-[clamp(2.6rem,6vw,5rem)] leading-[1.02] font-normal tracking-[-0.015em]"
+          data-titulo-arbol
+          className="relative z-0 mx-auto max-w-[12ch] px-5 pt-[clamp(6rem,14vw,10rem)] text-center text-[clamp(3rem,9vw,7.5rem)] leading-[0.98] font-semibold tracking-[-0.02em] will-change-transform"
         >
-          Bajo el mismo árbol
+          <span className="shine entra inline-block">Bajo el mismo árbol</span>
         </h2>
-        {/* la copa en el flujo: su alto (894 × 600) es el de la escena; el título queda sobre ella */}
-        <img src={copa} alt="" width={894} height={600} loading="lazy" decoding="async" className="relative left-1/2 mt-[clamp(-3rem,-4vw,-1rem)] block h-auto w-[min(74rem,165vw)] max-w-none -translate-x-1/2" />
+        {/* la copa pasa por delante del título; su alto (1795 × 1614) es el de la escena */}
+        <img
+          src={copa}
+          alt=""
+          width={1795}
+          height={1614}
+          loading="lazy"
+          decoding="async"
+          className="relative left-1/2 z-10 mt-[clamp(-9rem,-12vw,-3rem)] block h-auto w-[min(74rem,165vw)] max-w-none -translate-x-1/2"
+        />
       </div>
 
-      {/* bajo tierra: las raíces y lo que sostienen */}
+      {/* en la tierra */}
       <div className="relative bg-night-950">
-        <img src={raices} alt="" width={894} height={760} loading="lazy" decoding="async" className={`raices top-0 ${ARBOL}`} />
-        <div className={`${CONTAINER} relative pt-[clamp(5rem,12vw,9rem)] pb-16`}>
-          <p className="entra sobre-raices mx-auto max-w-[36ch] text-center text-[clamp(1.3rem,2.3vw,1.7rem)] leading-snug text-starlight">
-            Soma también es una comunidad: <span className="text-candle-200">personas que eligieron mirarse con más calma.</span>
+        <div className={`${CONTAINER} relative pt-[clamp(3rem,8vw,6rem)] pb-16`}>
+          <p className="entra mx-auto max-w-[36ch] text-center text-[clamp(1.3rem,2.3vw,1.7rem)] leading-snug text-starlight">
+            Soma también es una comunidad, <span className="text-candle-200">personas que eligieron mirarse con más calma.</span>
           </p>
           <div className="mt-16 grid items-center gap-12 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-16">
             <Redes className="entra justify-center md:justify-start" />
-            <ul className="sobre-raices grid gap-7">
+            <ul className="grid gap-7">
               {CREENCIAS.map((c, i) => (
                 <li
                   key={c}

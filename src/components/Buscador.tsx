@@ -143,7 +143,7 @@ export function Buscador({ id = 'buscador', grande = false }: { id?: string; gra
           </ul>
         ) : (
           <p className={`max-w-[46ch] text-[0.95rem] leading-relaxed text-moon-100 ${grande ? 'mx-auto mt-6' : 'mt-4'}`}>
-            No encontramos esa palabra, pero no importa: cuéntanos qué pasa{' '}
+            No encontramos esa palabra, pero no importa, cuéntanos qué pasa{' '}
             <a href={whatsappUrl()} className="text-candle-200 underline decoration-1 underline-offset-4 hover:text-starlight">
               por WhatsApp
             </a>{' '}

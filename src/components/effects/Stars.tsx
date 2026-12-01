@@ -15,7 +15,7 @@ const CAPAS = [
 ]
 
 /**
- * Campo de estrellas: cinco capas con el SVG como máscara (no como imagen: así no compiten por el LCP).
+ * Campo de estrellas: cinco capas con el SVG de fondo (cubren la pantalla: Chrome no las cuenta para el LCP).
  * La animación va sobre cada capa completa (opacidad en el compositor): el cielo no se repinta en cada cuadro.
  */
 export function Stars() {

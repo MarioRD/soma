@@ -20,7 +20,7 @@ function negocio() {
     logo: abs('/og-soma.jpg'),
     image: abs('/og-soma.jpg'),
     description:
-      'Consultorio de psicología en Tultitlán, Estado de México, con terapia en línea: psicoterapia clínica, hipnosis ericksoniana y constelaciones familiares.',
+      'Consultorio de psicología en Tultitlán, Estado de México, con terapia en línea, psicoterapia clínica, hipnosis ericksoniana y constelaciones familiares.',
     telephone: `+${SITE.whatsapp}`,
     ...(SITE.email.endsWith('example.com') ? {} : { email: SITE.email }),
     address: {

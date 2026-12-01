@@ -23,14 +23,14 @@ const BASE_ROUTES: Route[] = [
     page: 'home',
     title: 'Soma | Psicóloga en Tultitlán y terapia en línea',
     description:
-      'Psicología Soma: psicoterapia, hipnosis ericksoniana y constelaciones familiares con la Mtra. Lidia Dorantes. Presencial en Tultitlán, Edo. Méx., y en línea.',
+      'Psicología Soma, psicoterapia, hipnosis ericksoniana y constelaciones familiares con la Mtra. Lidia Dorantes. Presencial en Tultitlán, Edo. Méx., y en línea.',
   },
   {
     path: HUB_PATH,
     page: 'hub',
-    title: 'Cómo te puedo ayudar: terapias y áreas de atención | Soma',
+    title: 'Cómo te puedo ayudar, terapias y áreas de atención | Soma',
     description:
-      'Ansiedad, depresión, duelo, TOC, TDAH, pareja, niños y adolescentes: encuentra lo que estás viviendo y cómo lo trabajamos en Soma.',
+      'Ansiedad, depresión, duelo, TOC, TDAH, pareja, niños y adolescentes. Encuentra lo que estás viviendo y cómo lo trabajamos en Soma.',
     crumbs: [{ name: 'Cómo te ayudo', path: HUB_PATH }],
   },
   {
@@ -46,7 +46,7 @@ const BASE_ROUTES: Route[] = [
     page: 'preguntas',
     title: 'Preguntas frecuentes sobre la terapia | Soma',
     description:
-      'Modalidades, confidencialidad, hipnosis ericksoniana, terapia para niños y más: respuestas claras antes de tu primera sesión en Soma.',
+      'Modalidades, confidencialidad, hipnosis ericksoniana, terapia para niños y más. Respuestas claras antes de tu primera sesión en Soma.',
     crumbs: [{ name: 'Preguntas', path: '/preguntas/' }],
   },
   {
@@ -54,14 +54,14 @@ const BASE_ROUTES: Route[] = [
     page: 'agendar',
     title: 'Agenda tu primera sesión | Soma',
     description:
-      'Agenda tu sesión de psicoterapia por WhatsApp: presencial en San Pablo de las Salinas, Tultitlán, o en línea por videollamada.',
+      'Agenda tu sesión de psicoterapia por WhatsApp, presencial en San Pablo de las Salinas, Tultitlán, o en línea por videollamada.',
     crumbs: [{ name: 'Agendar', path: '/agendar/' }],
   },
   {
     path: '/aviso-de-privacidad/',
     page: 'privacidad',
     title: 'Aviso de privacidad | Soma',
-    description: 'Aviso de privacidad de Soma: cómo tratamos tus datos personales.',
+    description: 'Aviso de privacidad de Soma, cómo tratamos tus datos personales.',
     crumbs: [{ name: 'Aviso de privacidad', path: '/aviso-de-privacidad/' }],
   },
 ]

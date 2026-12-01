@@ -58,10 +58,10 @@ Entre parada y parada, cada valor sigue una curva suave por todas las paradas. A
 
 ## Después del recorrido (página de inicio)
 
-- **Cielo fijo:** Lidia, el consultorio y las preguntas comparten un cielo con estrellas y aurora que se queda quieto mientras el contenido pasa (`src/components/effects/CieloNoche.tsx`, una capa sticky).
+- **Cielo fijo:** desde el ∞ final del recorrido hasta el árbol, un mismo cielo de azul noche a morado, con estrellas y aurora violeta, se queda quieto mientras el contenido pasa (`src/components/effects/CieloNoche.tsx`, una capa sticky). La escena final no tiene fondo propio, así no hay cortes. La aurora solo dibuja cuando el cielo se ve.
 - **Quien te acompaña:** la foto de la Mtra. Lidia recortada sobre una luna como la del logo (`src/components/ui/Retrato.tsx`). Para cambiar la foto: reemplazar `lidia.webp` (686 px de ancho) y `lidia-sm.webp` (420 px), con fondo transparente.
 - **Preguntas frecuentes en 3D:** `src/components/sections/Preguntas3D.tsx`. En escritorio las tarjetas llegan desde el fondo, se enfocan y se abren solas con el scroll (`INICIO`, `PASO`, `LARGO`, `ENFOQUE`, `SALIDA`); hover las enfoca y un clic las abre o cierra a mano. En celular y con reduced-motion son acordeones normales. Las respuestas viven en `PREGUNTAS` (`src/lib/content.ts`).
-- **Bajo el mismo árbol:** la copa del árbol de la marca bajo el cielo del logo y, bajo tierra, raíces de luz que crecen con el scroll (`python scripts/arbol-comunidad.py`). Las redes (Instagram, TikTok, YouTube, Facebook) son botones de vidrio; sus enlaces se ponen en `SITE.social` (`src/lib/content.ts`), mientras estén vacíos se ven apagados.
+- **Bajo el mismo árbol:** el árbol del logo, trazado a resolución completa (`python scripts/arbol-comunidad.py`), sobre el cielo fijo; el título va detrás de la copa con parallax, como el del hero. Las redes (Instagram, TikTok, YouTube, Facebook) son botones de vidrio; sus enlaces se ponen en `SITE.social` (`src/lib/content.ts`), mientras estén vacíos se ven apagados.
 - **Entradas de texto:** la clase `entra` (CSS ligado al scroll, sin JS); `--i` escalona elementos vecinos.
 
 ## Rendimiento
@@ -69,3 +69,6 @@ Entre parada y parada, cada valor sigue una curva suave por todas las paradas. A
 - Las estrellas son cinco SVG usados como máscara (no nodos en el HTML): `node scripts/svg-estaticos.mjs` los regenera desde `src/lib/estrellas.ts`.
 - Cada tipo de página carga su propio JS (`src/pages/cargar.ts`) y la portada se hidrata por bloques (`PorPartes` en `Home.tsx`); lo que está lejos de la pantalla lleva `content-visibility: auto`.
 - Las auroras WebGL se encienden con el primer gesto (o solas a los 6 s): `src/hooks/useDespierta.ts`.
+- El parallax del hero mueve cada capa con su propio transform (sin variables CSS heredadas) y la neblina no usa `filter: blur`.
+- Las animaciones infinitas se detienen cuando su sección sale de pantalla (`data-anima` + `useAmbient`).
+- Barra de scroll de vidrio propia con mouse (`src/components/BarraScroll.tsx`); en celular queda la nativa.

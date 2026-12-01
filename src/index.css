@@ -171,13 +171,13 @@
   to { opacity: 0; }
 }
 
-/* Estrellas (Stars.tsx): el SVG es la máscara de una capa color estelar */
+/* Estrellas (Stars.tsx): cinco capas con el SVG de fondo; cuatro titilan */
 .estrellas {
   position: absolute;
   inset: 0;
-  background: var(--color-starlight);
-  -webkit-mask: var(--img) center / cover no-repeat;
-  mask: var(--img) center / cover no-repeat;
+  /* imagen de fondo, no máscara: una máscara en una capa animada se recompone en cada cuadro.
+     Cubre toda la pantalla, así que Chrome no la cuenta para el LCP (la trata como fondo) */
+  background: var(--img) center / cover no-repeat;
   pointer-events: none;
 }
 
@@ -301,7 +301,8 @@
     radial-gradient(30% 36% at 56% 58%, color-mix(in oklab, var(--color-fog-400) 50%, transparent), transparent 75%),
     radial-gradient(24% 32% at 78% 48%, color-mix(in oklab, var(--color-fog-400) 36%, transparent), transparent 75%),
     radial-gradient(26% 34% at 94% 56%, color-mix(in oklab, var(--color-fog-400) 44%, transparent), transparent 75%);
-  filter: blur(10px); /* capa propia (will-change): se rasteriza una vez, no en cada cuadro */
+  /* sin filter: blur. La neblina es su propia capa animada y el desenfoque se recalculaba en la GPU en cada
+     cuadro (en celular trababa el scroll del hero); los degradados radiales ya son suaves */
 }
 
 @keyframes deriva {
@@ -507,12 +508,8 @@
 .fondo-familiar {
   background: linear-gradient(180deg, var(--color-moon-700) 0%, var(--color-moon-500) 55%, var(--color-moon-300) 100%);
 }
-/* la revelación: noche verde azulada, oscura */
-.fondo-final {
-  background:
-    radial-gradient(60% 45% at 50% 38%, color-mix(in oklab, var(--color-calm-500) 22%, transparent), transparent 75%),
-    linear-gradient(180deg, color-mix(in oklab, var(--color-calm-800) 55%, var(--color-night-900)) 0%, var(--color-night-950) 100%);
-}
+/* la revelación: sin fondo propio, se ve el cielo fijo que sigue en Lidia y el árbol (CieloNoche): sin cortes */
+.fondo-final { background: transparent; }
 
 /* Tarjetas del recorrido: vidrio biselado. Casi sin blanco (deja ver la escena), un tinte nocturno para el
    contraste del texto, filo de luz arriba y a la izquierda y sombra en el canto de abajo */
@@ -601,6 +598,8 @@
   .aura-luz span:nth-child(4) { animation-delay: calc(var(--retraso, 0s) - 24s); }
   /* escena que no se ve: sus animaciones se detienen */
   .tramo[data-oculta] :is(.aura-luz, .aura-luz span, .twinkle) { animation-play-state: paused; }
+  /* sección fuera de pantalla (useAmbient): sus animaciones infinitas se detienen */
+  [data-fuera-de-vista] :is(.twinkle, .niebla, .luciernaga, .destello, .aura-luz, .aura-luz span) { animation: none; }
 }
 
 html[data-nav-oscura] header nav[aria-label='Principal'] {
@@ -641,6 +640,50 @@ html[data-nav-oscura] header nav[aria-label='Principal'] {
   }
   html::-webkit-scrollbar-corner { background: var(--color-night-950); }
 }
+/* Con mouse y JS: la nativa se oculta y flota una barra de vidrio traslúcida (BarraScroll.tsx) */
+.barra-scroll { display: none; }
+@media (pointer: fine) {
+  html[data-barra] { scrollbar-width: none; }
+  html[data-barra]::-webkit-scrollbar { display: none; }
+  html[data-barra] .barra-scroll:not([hidden]) {
+    display: block;
+    position: fixed;
+    top: 6px;
+    bottom: 6px;
+    right: 4px;
+    z-index: 70;
+    width: 10px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--color-starlight) 7%, transparent);
+    backdrop-filter: blur(12px) saturate(170%);
+    -webkit-backdrop-filter: blur(12px) saturate(170%);
+    border: 1px solid color-mix(in oklab, var(--color-starlight) 16%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--color-starlight) 30%, transparent),
+      0 4px 16px -6px color-mix(in oklab, var(--color-night-950) 60%, transparent);
+    transition: width 300ms var(--ease-soft), background-color 300ms var(--ease-soft);
+  }
+  html[data-barra] .barra-scroll:is(:hover, [data-arrastre]) {
+    width: 14px;
+    background: color-mix(in oklab, var(--color-starlight) 12%, transparent);
+  }
+}
+.barra-pulgar {
+  position: absolute;
+  inset: 1px 1px auto;
+  border-radius: 999px;
+  background:
+    linear-gradient(90deg, color-mix(in oklab, var(--color-starlight) 35%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--color-aurora-400), var(--color-glacier-500) 45%, var(--color-moon-700) 78%, var(--color-night-800));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--color-starlight) 60%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, var(--color-starlight) 20%, transparent);
+  cursor: grab;
+  touch-action: none;
+  will-change: transform;
+}
+[data-arrastre] .barra-pulgar { cursor: grabbing; }
+
 /* Firefox: solo colores */
 @supports not selector(::-webkit-scrollbar) {
   html { scrollbar-color: var(--color-glacier-500) var(--color-night-950); }
@@ -663,13 +706,27 @@ html[data-nav-oscura] header nav[aria-label='Principal'] {
   }
 }
 
-/* ───────────── Cielo fijo de Lidia, el consultorio y las preguntas ───────────── */
-/* arriba y abajo night-950 (empalma con el final del recorrido y con la copa del árbol); en medio, azules */
+/* ───────────── Cielo fijo: final del ∞, Lidia, consultorio, preguntas y árbol ───────────── */
+/* de azul noche a morado, sin verde (CieloNoche.tsx) */
 .cielo-noche {
   background:
-    radial-gradient(70% 50% at 85% 75%, color-mix(in oklab, var(--color-glacier-500) 16%, transparent), transparent 70%),
-    radial-gradient(60% 45% at 10% 60%, color-mix(in oklab, var(--color-moon-700) 35%, transparent), transparent 70%),
-    linear-gradient(180deg, var(--color-night-950) 0%, var(--color-sky-950) 38%, var(--color-night-800) 72%, var(--color-night-950) 100%);
+    radial-gradient(70% 50% at 85% 80%, color-mix(in oklab, var(--color-teen-500) 22%, transparent), transparent 70%),
+    radial-gradient(60% 45% at 10% 55%, color-mix(in oklab, var(--color-moon-700) 40%, transparent), transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--color-night-950) 0%,
+      var(--color-sky-950) 38%,
+      color-mix(in oklab, var(--color-moon-700) 55%, var(--color-teen-500) 20%) 78%,
+      color-mix(in oklab, var(--color-teen-500) 30%, var(--color-night-950)) 100%
+    );
+}
+/* la aurora en CSS (antes de que llegue la WebGL, o sin ella): violetas */
+.aurora-violeta {
+  opacity: 0.7;
+  background:
+    radial-gradient(40% 55% at 25% 10%, color-mix(in oklab, var(--color-moon-300) 30%, transparent), transparent 70%),
+    radial-gradient(35% 45% at 75% 20%, color-mix(in oklab, var(--color-teen-500) 30%, transparent), transparent 70%);
+  filter: blur(30px);
 }
 
 /* Retrato: la luna del logo detrás y la foto encima; la cabeza sale por arriba y los hombros se recortan con
@@ -793,45 +850,20 @@ html[data-nav-oscura] header nav[aria-label='Principal'] {
 }
 
 /* ───────────── Bajo el mismo árbol ───────────── */
-/* de la noche al cielo del logo (azul arriba, lavanda en el horizonte) detrás de la copa */
-.comunidad-cielo {
+/* sin fondo propio: detrás está el cielo fijo (CieloNoche). La luna es una luz local que se apaga hacia los
+   bordes, así que no hay corte con las secciones de arriba */
+.comunidad-luna {
   background:
-    radial-gradient(60% 40% at 50% 100%, color-mix(in oklab, var(--color-moon-100) 30%, transparent), transparent 75%),
-    linear-gradient(180deg, var(--color-night-950) 0%, var(--color-night-800) 22%, var(--color-moon-700) 55%, var(--color-moon-500) 82%, var(--color-moon-300) 100%);
+    radial-gradient(42% 38% at 50% 68%, color-mix(in oklab, var(--color-moon-300) 55%, transparent), transparent 70%),
+    radial-gradient(70% 55% at 50% 72%, color-mix(in oklab, var(--color-teen-500) 22%, transparent), transparent 75%);
 }
 /* suelo a los lados de la copa (la imagen no siempre llega a los bordes): mismo alto que el borde del montículo */
 .comunidad-cielo::after {
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: calc(min(74rem, 165vw) * 13 / 894);
+  height: calc(min(74rem, 165vw) * 17 / 1795);
   background: var(--color-night-950);
-}
-.raices { opacity: 0.5; }
-/* el texto sobre las raíces: un halo de noche alrededor de las letras para que se lean sobre la luz */
-.sobre-raices { text-shadow: 0 0 18px var(--color-night-950), 0 0 6px var(--color-night-950); }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    /* las estrellas se quedan un poco atrás (parallax) y las raíces crecen al bajar */
-    .comunidad-astros {
-      animation: astros linear both;
-      animation-timeline: view();
-      animation-range: cover;
-    }
-    .raices {
-      animation: raices linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 55%;
-    }
-  }
-}
-@keyframes astros {
-  from { transform: translate3d(0, -12%, 0); }
-  to { transform: translate3d(0, 12%, 0); }
-}
-@keyframes raices {
-  from { clip-path: inset(0 0 100% 0); }
-  to { clip-path: inset(0 0 0 0); }
 }
 
 /* Redes: botones de vidrio biselado; al pasar el cursor suben y se encienden con luz de aurora */

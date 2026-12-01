@@ -16,8 +16,20 @@ const Aurora = lazy(() => import('@/components/effects/Aurora'))
  * --k = cuánto "se queda atrás" la capa (1 = fija en el cielo, 0 = se mueve con la página).
  * El primer plano es night-950, el mismo color que la sección siguiente: el paisaje se funde con la página.
  */
+const capas = new WeakMap<HTMLElement, { el: HTMLElement; k: number }[]>()
+let ultimo = -1
 function parallax(el: HTMLElement, r: DOMRect) {
-  el.style.setProperty('--sy', String(Math.min(Math.max(-r.top, 0), r.height)))
+  const sy = Math.round(Math.min(Math.max(-r.top, 0), r.height))
+  if (sy === ultimo) return
+  ultimo = sy
+  // el transform va directo a cada capa: cambiar una variable en la sección obligaba a recalcular el estilo
+  // de todo el hero (y sus SVG) en cada cuadro de scroll, y se sentía trabado
+  let lista = capas.get(el)
+  if (!lista) {
+    lista = [...el.querySelectorAll<HTMLElement>('.capa')].map((c) => ({ el: c, k: Number(c.style.getPropertyValue('--k')) || 0 }))
+    capas.set(el, lista)
+  }
+  for (const c of lista) if (c.k) c.el.style.transform = `translate3d(0,${(sy * c.k).toFixed(1)}px,0)`
 }
 
 function Capa({ k, id, className = '' }: { k: number; id: CapaId; className?: string }) {
@@ -70,7 +82,7 @@ export function Hero() {
   useScrollEffect(ref, parallax)
 
   return (
-    <section ref={ref} id="inicio" aria-labelledby="titulo" className="hero relative h-svh min-h-152 overflow-clip">
+    <section ref={ref} data-anima id="inicio" aria-labelledby="titulo" className="hero relative h-svh min-h-152 overflow-clip">
       {/* cielo: degradado, estrellas que titilan y aurora */}
       <div aria-hidden="true" className="capa cielo" style={{ '--k': 0.92 } as CSSProperties}>
         <Stars />

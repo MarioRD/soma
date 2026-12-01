@@ -14,7 +14,7 @@ export function NightSky() {
   const aurora = useDespierta()
 
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-night-950">
+    <div aria-hidden="true" data-anima className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-night-950">
       <div className="sky-dusk absolute inset-0" />
       <div className="aurora-static absolute inset-x-0 top-0 h-[70vh]" />
       <Stars />

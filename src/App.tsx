@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { NightSky } from '@/components/effects/NightSky'
+import { BarraScroll } from '@/components/BarraScroll'
 import { Consent } from '@/components/Consent'
 import { Footer } from '@/components/sections/Footer'
 import { Nav } from '@/components/sections/Nav'
@@ -31,6 +32,7 @@ export default function App({ route, Pagina }: { route: Route; Pagina: Pagina })
         <Footer />
       </Suspense>
       <Consent />
+      <BarraScroll />
     </>
   )
 }

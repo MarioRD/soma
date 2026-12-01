@@ -16,7 +16,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 r;uniform float t;
+uniform vec2 r;uniform float t;uniform vec3 cA,cB,cC;
 float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -37,7 +37,7 @@ void main(){
   float d2=uv.y-(.62+.1*sin(x*2.2-t*.1+n2*2.5));
   a+=(smoothstep(-.04,.0,d2)*exp(-max(d2,0.)*5.))*(.3+.7*fb3(vec2(x*20.-t*.15,d2)))*.55;
   // verde abajo, violeta en las puntas y en franjas que viajan
-  vec3 green=vec3(.16,.93,.66);vec3 teal=vec3(.1,.72,.78);vec3 violet=vec3(.62,.42,.98);
+  vec3 green=cA;vec3 teal=cB;vec3 violet=cC;
   float band=smoothstep(.35,.75,.5+.5*sin(x*4.2-t*.09+n1*2.));
   vec3 c=mix(green,teal,smoothstep(.0,.12,d));
   c=mix(c,violet,clamp(band*.85+smoothstep(.08,.3,d)*.6,0.,1.));
@@ -45,8 +45,39 @@ void main(){
   gl_FragColor=vec4(clamp(c,0.,1.)*a*.9,a*.9);
 }`
 
-export default function Aurora({ className = 'absolute inset-x-0 top-0 h-[85vh] w-full' }: { className?: string }) {
+/** Colores de la cortina (abajo, medio y puntas). `morada`: azules y violetas, sin verde (el cielo fijo del inicio). */
+const TONOS = {
+  aurora: [
+    [0.16, 0.93, 0.66],
+    [0.1, 0.72, 0.78],
+    [0.62, 0.42, 0.98],
+  ],
+  morada: [
+    [0.3, 0.42, 0.95],
+    [0.45, 0.36, 0.96],
+    [0.74, 0.44, 0.98],
+  ],
+} as const
+
+type Estado = { pausada: boolean; sync?: () => void }
+
+export default function Aurora({
+  className = 'absolute inset-x-0 top-0 h-[85vh] w-full',
+  tono = 'aurora',
+  pausada = false,
+}: {
+  className?: string
+  tono?: keyof typeof TONOS
+  /** true = no dibuja (p. ej. mientras otra escena la tapa); vuelve sola al pasar a false */
+  pausada?: boolean
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const estado = useRef<Estado>({ pausada })
+
+  useEffect(() => {
+    estado.current.pausada = pausada
+    estado.current.sync?.()
+  }, [pausada])
 
   useEffect(() => {
     const canvas = ref.current
@@ -76,7 +107,7 @@ export default function Aurora({ className = 'absolute inset-x-0 top-0 h-[85vh] 
         return
       }
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return
-      cleanup = arrancar(canvas, gl, prog)
+      cleanup = arrancar(canvas, gl, prog, TONOS[tono], estado.current)
     }
     listo()
     return () => {
@@ -85,14 +116,21 @@ export default function Aurora({ className = 'absolute inset-x-0 top-0 h-[85vh] 
       // sin loseContext(): en StrictMode el efecto se monta dos veces sobre el mismo canvas
       // y un contexto perdido dejaba la aurora en blanco. El navegador lo libera al quitar el canvas.
     }
-  }, [])
+  }, [tono])
 
   return <canvas ref={ref} aria-hidden="true" className={`aurora-fade aurora-entra ${className}`} />
 }
 
 /** Dibuja la aurora (~30 fps) y la pausa fuera de pantalla o con la pestaña oculta. */
-function arrancar(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, prog: WebGLProgram) {
+function arrancar(
+  canvas: HTMLCanvasElement,
+  gl: WebGLRenderingContext,
+  prog: WebGLProgram,
+  colores: (typeof TONOS)[keyof typeof TONOS],
+  estado: Estado,
+) {
   gl.useProgram(prog)
+  colores.forEach((c, i) => gl.uniform3f(gl.getUniformLocation(prog, `c${'ABC'[i]}`), c[0], c[1], c[2]))
 
   const buf = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buf)
@@ -130,6 +168,7 @@ function arrancar(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, prog: We
   }
   const sync = () => {
     cancelAnimationFrame(raf)
+    if (estado.pausada) return
     if (reduce.matches || !visible || document.hidden) {
       draw(performance.now())
       return
@@ -137,6 +176,7 @@ function arrancar(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, prog: We
     raf = requestAnimationFrame(loop)
   }
 
+  estado.sync = sync
   const io = new IntersectionObserver(([e]) => {
     visible = e.isIntersecting
     sync()
@@ -152,6 +192,7 @@ function arrancar(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, prog: We
   sync()
 
   return () => {
+    estado.sync = undefined
     cancelAnimationFrame(raf)
     io.disconnect()
     ro.disconnect()

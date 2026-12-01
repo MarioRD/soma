@@ -64,7 +64,7 @@ function Tarjeta({ s, lugar }: { s: Servicio; lugar: Lugar }) {
  */
 function Tramo({ id, claro, fondo, frente, children }: { id: string; claro?: boolean; fondo: ReactNode; frente?: ReactNode; children: ReactNode }) {
   return (
-    <div id={`escena-${id}`} data-tramo={id} data-claro={claro ? '' : undefined} data-nav-claro={claro ? '' : undefined} className="tramo">
+    <div id={`escena-${id}`} data-tramo={id} data-anima data-claro={claro ? '' : undefined} data-nav-claro={claro ? '' : undefined} className="tramo">
       <div data-capa="fondo" className={`absolute inset-0 fondo-${id}`}>
         {fondo}
       </div>
@@ -383,12 +383,7 @@ export function Recorrido() {
 
         <Tramo
           id="final"
-          fondo={
-            <>
-              <Stars />
-              <InfinitoEstatico />
-            </>
-          }
+          fondo={<InfinitoEstatico />}
         >
           {/* la revelación: el ∞ completo y, a su lado (debajo en celular), la terapia en línea, sin tarjeta encima del símbolo */}
           <div
