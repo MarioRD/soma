@@ -201,10 +201,13 @@ export function AgendarPage({ route }: { route: Route }) {
       <Encabezado
         route={route}
         title="Agenda tu primera sesión"
-        lead="Elige dónde, qué día y a qué hora. Solo te pedimos tu nombre y un teléfono para confirmarte."
+        lead="Elige dónde, qué día y a qué hora. Solo te pedimos tu nombre y tu celular."
       />
-      <section aria-label="Elige tu horario" className="pb-16">
+      <section aria-labelledby="donde" className="pb-16">
         <div className={CONTAINER}>
+          <h2 id="donde" className="shine entra mb-6 font-serif text-[clamp(1.6rem,3vw,2.2rem)] font-normal">
+            ¿Dónde te gustaría tu sesión?
+          </h2>
           <AgendaCitas />
         </div>
       </section>
@@ -279,6 +282,12 @@ export function Privacidad({ route }: { route: Route }) {
             Nombre y medios de contacto, y la información que decidas compartir sobre tu motivo de consulta, para
             agendar y brindarte atención psicológica. La información de salud se considera dato personal sensible y se
             trata con confidencialidad y medidas de seguridad reforzadas.
+          </p>
+          <h2 className="shine entra mt-4 text-2xl font-normal">Al agendar en este sitio</h2>
+          <p className={P}>
+            Guardamos tu nombre, tu celular, el lugar, el día y la hora de tu cita. Los usamos solo para apartar tu
+            lugar, enviarte la confirmación y un recordatorio por mensaje, y para que la Mtra. Lidia pueda llamarte.
+            No te pedimos el motivo de consulta. Borramos estos datos de la agenda 30 días después de tu cita.
           </p>
           <h2 className="shine entra mt-4 text-2xl font-normal">Estadísticas del sitio</h2>
           <p className={P}>

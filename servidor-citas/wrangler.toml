@@ -1,0 +1,23 @@
+name = "soma-citas"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# recordatorios (cada 5 minutos) y limpieza de citas viejas
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+# sitios que pueden pedir horarios y agendar (separados por coma)
+ORIGENES = "https://mariord.github.io,https://psico-soma.com,https://www.psico-soma.com"
+MAPS_URL = "https://maps.app.goo.gl/8WtT53pfwD4DcDp79"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "soma-citas"
+database_id = "PEGAR_AQUI_EL_ID_QUE_DA_wrangler_d1_create"
+
+# Secretos (no van aquí, se cargan con `npx wrangler secret put NOMBRE`)
+#   ADMIN_CLAVE   contraseña del panel de la Mtra. Lidia (/panel, usuario "lidia")
+#   WA_TOKEN      token permanente de WhatsApp Cloud API (Meta)
+#   WA_NUMERO_ID  "Phone number ID" del 56 3402 6000 en Meta
+#   LIDIA_TEL     (opcional) celular personal de la Mtra. Lidia para avisarle de cada cita nueva

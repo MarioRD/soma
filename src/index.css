@@ -437,12 +437,60 @@ header:has(.menu-movil:popover-open) .boton-menu .linea-2 { transform: translate
   .modal-enfoque.cerrando::backdrop { animation: desvanecer 400ms var(--ease-soft) forwards; }
 }
 
+/* Opciones de la agenda: vidrio apagado que se enciende al pasar y queda encendido al elegir (como las
+   sugerencias de "¿Qué estás viviendo?") */
+.ficha {
+  color: var(--color-moon-100);
+  background: color-mix(in oklab, var(--color-night-800) 40%, transparent);
+  border: 1px solid color-mix(in oklab, var(--color-starlight) 12%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-starlight) 10%, transparent);
+  cursor: pointer;
+  transition:
+    color 300ms var(--ease-soft),
+    background-color 300ms var(--ease-soft),
+    border-color 300ms var(--ease-soft),
+    box-shadow 300ms var(--ease-soft);
+}
+@media (hover: hover) {
+  .ficha:hover {
+    color: var(--color-candle-200);
+    background-color: color-mix(in oklab, var(--color-starlight) 10%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--color-starlight) 14%, transparent),
+      0 0 30px -10px var(--color-candle-500);
+  }
+}
+.ficha:has(:checked) {
+  color: var(--color-candle-50);
+  background-color: color-mix(in oklab, var(--color-candle-200) 16%, transparent);
+  border-color: color-mix(in oklab, var(--color-candle-200) 60%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--color-candle-200) 35%, transparent),
+    0 0 36px -8px var(--color-candle-500);
+}
+.ficha:has(:focus-visible) {
+  outline: 2px solid var(--color-candle-200);
+  outline-offset: 2px;
+}
+.ficha:has(:disabled) {
+  opacity: 0.3;
+  cursor: default;
+  pointer-events: none;
+}
+.ficha:active { scale: 0.97; }
+
+/* cada paso de la ventana entra suave */
+@keyframes paso-entra { from { opacity: 0; translate: 0.75rem 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .paso-cita { animation: paso-entra 420ms var(--ease-soft); }
+}
+
 /* Ventana "¿Con quién tenemos el gusto?" (AgendaCitas.tsx): un farol que sube suave */
 .ventana-cita {
   /* el farol pone position: relative; la ventana va fija y centrada */
   position: fixed;
   inset: 0;
-  width: min(34rem, calc(100vw - 1.5rem));
+  width: min(30rem, calc(100vw - 1.5rem));
   height: fit-content;
   max-height: calc(100svh - 1.5rem);
   margin: auto;

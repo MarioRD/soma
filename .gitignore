@@ -26,3 +26,6 @@ dist-ssr
 # Claude Code (local)
 .claude/settings.local.json
 .hallmark/
+
+# Servidor de citas (Cloudflare, local)
+servidor-citas/.wrangler/

@@ -74,9 +74,9 @@ La misma noche de la portada, sin repetir sus escenas:
 
 ## Agenda de citas (/agendar/)
 
-`AgendaCitas.tsx` deja elegir lugar (consultorio o en línea), día y hora, y pide nombre y teléfono en la ventana "¿Con quién tenemos el gusto?". Las reglas están en `src/lib/agenda.ts` (todos los días de 11 a. m. a 8 p. m., sesiones de una hora, anticipación de 1 h en línea y 3 h en consultorio, hora de la Ciudad de México). Por ahora, al confirmar se abre el mensaje con la cita para la Mtra. Lidia.
+`AgendaCitas.tsx`: el paciente elige consultorio o en línea y en una ventana sigue tres pasos (día en un calendario, hora, nombre y celular) hasta "¡Felicidades!". Las reglas están en `src/lib/agenda.ts` (todos los días de 11 a. m. a 8 p. m., sesiones de una hora, anticipación de 1 h en línea y 3 h en consultorio, hora de la Ciudad de México) y las comparte el servidor.
 
-Pendiente: un Cloudflare Worker con la API de Google Calendar (quitar horas ocupadas, crear la cita, evitar doble reserva) y el recordatorio por WhatsApp Business unos 20 minutos antes ("Tu cita es en x tiempo, confirma tu asistencia"). Falta la cuenta de Google de la Mtra. Lidia.
+Con `VITE_AGENDA_API` (servidor en `servidor-citas/`, ver su README) las horas tomadas no se pueden elegir, la cita se aparta al confirmar, llega un WhatsApp de bienvenida y otro unos 20 minutos antes para confirmar. La Mtra. Lidia ve, cancela y bloquea horas en `/panel`. Sin esa variable, al confirmar se abre el mensaje con la cita para ella.
 
 ## Rendimiento
 

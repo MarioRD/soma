@@ -26,6 +26,7 @@ Marca en `src/assets/brand/web/` (WebP y SVG): `firma.webp` / `firma-sm.webp` (f
 - `src/components/sections/` secciones; `src/pages/` páginas. Las interiores abren con `Encabezado` y toman su color de `src/lib/tinte.ts`.
 - `src/components/ui/` piezas pequeñas reutilizables.
 - `src/hooks/`, `src/lib/`.
+- `servidor-citas/` Cloudflare Worker + D1 de la agenda (comparte `src/lib/agenda.ts`). Pruebas: `node servidor-citas/prueba/prueba.ts`.
 
 ## Reglas
 - Respetar `prefers-reduced-motion`: todo efecto debe tener versión estática.
