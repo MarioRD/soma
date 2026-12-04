@@ -441,7 +441,7 @@ header:has(.menu-movil:popover-open) .boton-menu .linea-2 { transform: translate
    sugerencias de "¿Qué estás viviendo?") */
 .ficha {
   color: var(--color-moon-100);
-  background: color-mix(in oklab, var(--color-night-800) 40%, transparent);
+  background: color-mix(in oklab, var(--color-night-800) 82%, transparent);
   border: 1px solid color-mix(in oklab, var(--color-starlight) 12%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-starlight) 10%, transparent);
   cursor: pointer;
@@ -454,7 +454,7 @@ header:has(.menu-movil:popover-open) .boton-menu .linea-2 { transform: translate
 @media (hover: hover) {
   .ficha:hover {
     color: var(--color-candle-200);
-    background-color: color-mix(in oklab, var(--color-starlight) 10%, transparent);
+    background-color: color-mix(in oklab, var(--color-night-700) 90%, var(--color-starlight) 10%);
     box-shadow:
       inset 0 1px 0 color-mix(in oklab, var(--color-starlight) 14%, transparent),
       0 0 30px -10px var(--color-candle-500);
@@ -462,7 +462,7 @@ header:has(.menu-movil:popover-open) .boton-menu .linea-2 { transform: translate
 }
 .ficha:has(:checked) {
   color: var(--color-candle-50);
-  background-color: color-mix(in oklab, var(--color-candle-200) 16%, transparent);
+  background-color: color-mix(in oklab, var(--color-night-800) 84%, var(--color-candle-200) 16%);
   border-color: color-mix(in oklab, var(--color-candle-200) 60%, transparent);
   box-shadow:
     inset 0 1px 0 color-mix(in oklab, var(--color-candle-200) 35%, transparent),
@@ -497,6 +497,12 @@ header:has(.menu-movil:popover-open) .boton-menu .linea-2 { transform: translate
   color: var(--color-starlight);
   overflow: auto;
   overscroll-behavior: contain;
+  /* vidrio oscuro y parejo, sin la luz que sigue al cursor (se lee mejor el calendario) */
+  background: linear-gradient(180deg, var(--color-night-800), var(--color-night-900));
+  border: 1px solid color-mix(in oklab, var(--color-starlight) 14%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--color-starlight) 12%, transparent),
+    0 30px 80px -30px rgb(0 0 0 / 0.6);
 }
 .ventana-cita::backdrop {
   background: color-mix(in oklab, var(--color-night-950) 70%, transparent);

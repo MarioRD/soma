@@ -192,7 +192,7 @@ export function AgendaCitas() {
       <dialog
         ref={ventana}
         aria-labelledby={`${id}-titulo`}
-        className="ventana-cita lantern rounded-4xl p-6 sm:p-8"
+        className="ventana-cita rounded-4xl p-6 sm:p-8"
         data-lenis-prevent
         onClose={alCerrar}
       >
