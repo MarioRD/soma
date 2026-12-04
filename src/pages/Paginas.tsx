@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Buscador } from '@/components/Buscador'
+import { AgendaCitas } from '@/components/sections/AgendaCitas'
 import { AgendarCta } from '@/components/sections/AgendarCta'
 import { Encabezado } from '@/components/sections/Encabezado'
 import { ButtonLink } from '@/components/ui/Button'
@@ -200,20 +201,26 @@ export function AgendarPage({ route }: { route: Route }) {
       <Encabezado
         route={route}
         title="Agenda tu primera sesión"
-        lead="La forma más rápida es escribirnos. Cuéntanos qué te gustaría trabajar y te proponemos horarios."
+        lead="Elige dónde, qué día y a qué hora. Solo te pedimos tu nombre y un teléfono para confirmarte."
       />
-      <section aria-label="Opciones para agendar" className="pb-24">
+      <section aria-label="Elige tu horario" className="pb-16">
+        <div className={CONTAINER}>
+          <AgendaCitas />
+        </div>
+      </section>
+      <section aria-label="Otras formas de contacto" className="pb-24">
         <div className={`${CONTAINER} grid gap-5 md:grid-cols-2`}>
           <article className="lantern con-destellos entra flex flex-col gap-5 rounded-4xl p-7 sm:p-10">
             <span aria-hidden="true" className="destello" style={DESTELLO_A} />
-            <h2 className="shine text-3xl font-normal">Escríbenos</h2>
+            <h2 className="shine text-3xl font-normal">¿Prefieres escribirnos?</h2>
             <p className="font-serif text-4xl tabular-nums">{SITE.telefono}</p>
             <p className="text-moon-100">
-              Te respondemos para encontrar un horario. Puedes escribir aunque aún no sepas qué terapia necesitas.
+              Cuéntanos qué te gustaría trabajar y buscamos juntos un horario. Puedes escribir aunque aún no sepas qué
+              terapia necesitas.
             </p>
             <div className="mt-auto pt-2">
-              <ButtonLink href={whatsappUrl()} target="_blank" rel="noopener">
-                Agenda tu cita
+              <ButtonLink href={whatsappUrl()} target="_blank" rel="noopener" variant="ghost">
+                Escríbenos
               </ButtonLink>
             </div>
           </article>

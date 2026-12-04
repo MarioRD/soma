@@ -22,6 +22,7 @@ function negocio() {
     description:
       'Consultorio de psicología en Tultitlán, Estado de México, con terapia en línea, psicoterapia clínica, hipnosis ericksoniana y constelaciones familiares.',
     telephone: `+${SITE.whatsapp}`,
+    openingHours: 'Mo-Su 11:00-20:00',
     ...(SITE.email.endsWith('example.com') ? {} : { email: SITE.email }),
     address: {
       '@type': 'PostalAddress',

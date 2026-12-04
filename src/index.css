@@ -437,6 +437,43 @@ header:has(.menu-movil:popover-open) .boton-menu .linea-2 { transform: translate
   .modal-enfoque.cerrando::backdrop { animation: desvanecer 400ms var(--ease-soft) forwards; }
 }
 
+/* Ventana "¿Con quién tenemos el gusto?" (AgendaCitas.tsx): un farol que sube suave */
+.ventana-cita {
+  /* el farol pone position: relative; la ventana va fija y centrada */
+  position: fixed;
+  inset: 0;
+  width: min(34rem, calc(100vw - 1.5rem));
+  height: fit-content;
+  max-height: calc(100svh - 1.5rem);
+  margin: auto;
+  color: var(--color-starlight);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ventana-cita::backdrop {
+  background: color-mix(in oklab, var(--color-night-950) 70%, transparent);
+  backdrop-filter: blur(6px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ventana-cita,
+  .ventana-cita::backdrop {
+    transition:
+      opacity 450ms var(--ease-soft),
+      translate 450ms var(--ease-soft),
+      scale 450ms var(--ease-soft),
+      display 450ms allow-discrete,
+      overlay 450ms allow-discrete;
+  }
+  .ventana-cita:not([open]),
+  .ventana-cita:not([open])::backdrop { opacity: 0; }
+  .ventana-cita:not([open]) { translate: 0 1.5rem; scale: 0.97; }
+  @starting-style {
+    .ventana-cita[open],
+    .ventana-cita[open]::backdrop { opacity: 0; }
+    .ventana-cita[open] { translate: 0 1.5rem; scale: 0.97; }
+  }
+}
+
 /* Con liquid glass activo (Chromium) el tinte baja para que se vea la refracción */
 [data-liquid] {
   background: color-mix(in oklab, var(--color-night-800) 22%, transparent) !important;

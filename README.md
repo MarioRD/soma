@@ -72,6 +72,12 @@ La misma noche de la portada, sin repetir sus escenas:
 - Cada página lleva la luz de su escena del ∞ (`src/lib/tinte.ts`): infantil azul cielo, adolescentes morado, pareja luz de luciérnaga, familiar verde agua. La usan las tarjetas de servicio y los destellos.
 - Cielo fijo de azul noche a morado con aurora violeta (`NightSky`), títulos con `shine` y entrada `entra`, tarjetas que entran escalonadas, títulos pegados al bajar en las secciones largas y preguntas en las tarjetas de vidrio de la portada (`FaqList`).
 
+## Agenda de citas (/agendar/)
+
+`AgendaCitas.tsx` deja elegir lugar (consultorio o en línea), día y hora, y pide nombre y teléfono en la ventana "¿Con quién tenemos el gusto?". Las reglas están en `src/lib/agenda.ts` (todos los días de 11 a. m. a 8 p. m., sesiones de una hora, anticipación de 1 h en línea y 3 h en consultorio, hora de la Ciudad de México). Por ahora, al confirmar se abre el mensaje con la cita para la Mtra. Lidia.
+
+Pendiente: un Cloudflare Worker con la API de Google Calendar (quitar horas ocupadas, crear la cita, evitar doble reserva) y el recordatorio por WhatsApp Business unos 20 minutos antes ("Tu cita es en x tiempo, confirma tu asistencia"). Falta la cuenta de Google de la Mtra. Lidia.
+
 ## Rendimiento
 
 - Las estrellas son cinco SVG de fondo (no nodos en el HTML): `node scripts/svg-estaticos.mjs` los regenera desde `src/lib/estrellas.ts`.

@@ -23,7 +23,7 @@ export const SITE = {
   },
   geo: { lat: 19.6765695, lng: -99.0855066 },
   mapsUrl: 'https://maps.app.goo.gl/8WtT53pfwD4DcDp79',
-  hours: '', // TODO: horario de atención
+  hours: 'Todos los días de 11 a. m. a 8 p. m.', // reglas de la agenda en lib/agenda.ts
   costo: '', // TODO: costo y duración de la sesión
   areaServed: ['Tultitlán', 'San Pablo de las Salinas', 'Coacalco', 'Tultepec', 'Cuautitlán Izcalli', 'Ecatepec'],
   social: {
