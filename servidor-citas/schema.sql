@@ -9,7 +9,8 @@ CREATE TABLE IF NOT EXISTS citas (
   creada INTEGER NOT NULL,
   ip TEXT,                             -- huella de la IP (hash), solo para frenar abusos
   bloqueo INTEGER NOT NULL DEFAULT 0,  -- 1 = hora bloqueada desde el panel, no es una cita
-  recordada INTEGER NOT NULL DEFAULT 0 -- 1 = ya se envió el recordatorio
+  recordada INTEGER NOT NULL DEFAULT 0, -- 1 = ya se envió el recordatorio
+  gcal TEXT                            -- id del evento en Google Calendar (para borrarlo si se cancela)
 );
 CREATE INDEX IF NOT EXISTS citas_telefono ON citas (telefono);
 CREATE INDEX IF NOT EXISTS citas_creada ON citas (creada);

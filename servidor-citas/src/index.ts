@@ -4,7 +4,10 @@
  *   GET  /ocupadas      horas ya apartadas (solo instantes, sin datos de nadie)
  *   POST /citas         aparta una hora { inicio, lugar, nombre, telefono } → 201 | 400 | 409 | 429
  *   GET  /panel         página de la Mtra. Lidia para ver, cancelar y bloquear horas (usuario "lidia" + ADMIN_CLAVE)
- *   cron cada 5 min     recordatorio "Tu cita es en x tiempo" y limpieza de citas de hace más de 30 días
+ *   cron cada 5 min     recordatorio "Tu cita es en x tiempo" (unos 30 min antes) y limpieza de citas de hace más de 30 días
+ *
+ * Cada cita nueva también se apunta en el Google Calendar de la Mtra. Lidia (calendario.ts) y se borra de ahí
+ * si la Mtra. Lidia la cancela desde el panel.
  *
  * Las reglas de horario son las mismas de la web (src/lib/agenda.ts).
  */
@@ -20,6 +23,7 @@ import {
   ventanaAgenda,
   type Lugar,
 } from '../../src/lib/agenda.ts'
+import { borrarEvento, crearEvento, type EnvCalendario } from './calendario.ts'
 
 /* lo mínimo de D1 que usamos (así no depende de @cloudflare/workers-types) */
 interface Sentencia {
@@ -28,7 +32,7 @@ interface Sentencia {
   all<T>(): Promise<{ results: T[] }>
   first<T>(): Promise<T | null>
 }
-export interface Env {
+export interface Env extends EnvCalendario {
   DB: { prepare(sql: string): Sentencia }
   ORIGENES: string
   MAPS_URL: string
@@ -48,9 +52,12 @@ type Cita = {
   telefono: string
   bloqueo: number
   recordada: number
+  gcal: string | null
 }
 
 const MIN = 60_000
+/** Cuánto antes de la sesión sale el recordatorio (el cron corre cada 5 min, así llega entre 25 y 30 min antes). */
+const RECORDATORIO = 30 * MIN
 const DIA = 24 * 60 * MIN
 const DIRECCION = 'Calle Gruta, Unidad Morelos 3ra Sección, San Pablo de las Salinas, Tultitlán'
 
@@ -162,18 +169,26 @@ async function agendar(req: Request, env: Env, ctx: Contexto, cabeceras: Record<
     if (String(e).includes('UNIQUE')) return json({ error: 'ocupada' }, 409, cabeceras)
     throw e
   }
-  ctx.waitUntil(bienvenida(env, { inicio, lugar, nombre, telefono }))
+  const cita = { inicio, lugar, nombre, telefono }
+  ctx.waitUntil(
+    Promise.all([
+      bienvenida(env, cita),
+      crearEvento(env, cita).then((id) =>
+        id ? env.DB.prepare('UPDATE citas SET gcal = ? WHERE inicio = ? AND bloqueo = 0').bind(id, inicio).run() : null,
+      ),
+    ]),
+  )
   return json({ ok: true }, 201, cabeceras)
 }
 
 /* ───────────── Recordatorios ───────────── */
 
 async function recordar(env: Env, ahora = Date.now()) {
-  // las que empiezan en los próximos 25 minutos y aún no tienen recordatorio (el cron corre cada 5)
+  // las que empiezan en los próximos 30 minutos y aún no tienen recordatorio (el cron corre cada 5)
   const { results } = await env.DB.prepare(
     'SELECT * FROM citas WHERE bloqueo = 0 AND recordada = 0 AND inicio > ? AND inicio <= ?',
   )
-    .bind(ahora, ahora + 25 * MIN)
+    .bind(ahora, ahora + RECORDATORIO)
     .all<Cita>()
   for (const c of results) {
     const faltan = Math.max(5, Math.round((c.inicio - ahora) / (5 * MIN)) * 5)
@@ -217,7 +232,10 @@ async function panel(req: Request, env: Env, url: URL) {
     if (req.headers.get('origin') !== url.origin) return new Response('Origen no permitido', { status: 403 })
     const f = await req.formData()
     if (url.pathname === '/panel/cancelar') {
-      await env.DB.prepare('DELETE FROM citas WHERE id = ?').bind(Number(f.get('id'))).run()
+      const id = Number(f.get('id'))
+      const c = await env.DB.prepare('SELECT gcal FROM citas WHERE id = ?').bind(id).first<{ gcal: string | null }>()
+      await env.DB.prepare('DELETE FROM citas WHERE id = ?').bind(id).run()
+      await borrarEvento(env, c?.gcal)
     } else if (url.pathname === '/panel/bloquear') {
       const [y, m, d] = String(f.get('fecha')).split('-').map(Number)
       const h = String(f.get('hora'))

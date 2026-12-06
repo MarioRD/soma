@@ -1,0 +1,18 @@
+// La web de Soma en Cloudflare Workers (solo archivos estáticos, sin código de servidor).
+// Workers Builds: comando de build `npm run build`, comando de deploy `npx wrangler deploy`,
+// variables de build VITE_SITE_URL=https://psico-soma.com y VITE_AGENDA_API=https://citas.psico-soma.com
+// (BASE_PATH sin definir, así la base es "/"). La API de citas es otro Worker, en servidor-citas/.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "soma-web",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    { "pattern": "psico-soma.com", "custom_domain": true },
+    { "pattern": "www.psico-soma.com", "custom_domain": true }
+  ]
+}

@@ -2,6 +2,9 @@ name = "soma-citas"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
+# la API queda en https://citas.psico-soma.com (Cloudflare crea el registro DNS al hacer deploy)
+routes = [{ pattern = "citas.psico-soma.com", custom_domain = true }]
+
 # recordatorios (cada 5 minutos) y limpieza de citas viejas
 [triggers]
 crons = ["*/5 * * * *"]
@@ -10,6 +13,8 @@ crons = ["*/5 * * * *"]
 # sitios que pueden pedir horarios y agendar (separados por coma)
 ORIGENES = "https://mariord.github.io,https://psico-soma.com,https://www.psico-soma.com"
 MAPS_URL = "https://maps.app.goo.gl/8WtT53pfwD4DcDp79"
+# calendario donde se apuntan las citas: el de la Mtra. Lidia (compartido con la cuenta de servicio de Google)
+GCAL_ID = "mtra.lidia@psico-soma.com"
 
 [[d1_databases]]
 binding = "DB"
@@ -21,3 +26,5 @@ database_id = "PEGAR_AQUI_EL_ID_QUE_DA_wrangler_d1_create"
 #   WA_TOKEN      token permanente de WhatsApp Cloud API (Meta)
 #   WA_NUMERO_ID  "Phone number ID" del 56 3402 6000 en Meta
 #   LIDIA_TEL     (opcional) celular personal de la Mtra. Lidia para avisarle de cada cita nueva
+#   GOOGLE_CUENTA JSON completo de la clave de la cuenta de servicio de Google
+#                 (npx wrangler secret put GOOGLE_CUENTA < ruta/a/la-clave.json)
