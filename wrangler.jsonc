@@ -4,7 +4,7 @@
 // (BASE_PATH sin definir, así la base es "/"). La API de citas es otro Worker, en servidor-citas/.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "soma-web",
+  "name": "soma",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./dist",
